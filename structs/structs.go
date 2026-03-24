@@ -2,12 +2,12 @@ package structs
 
 // Represents uptime of service and status of APIs
 type StatusResponse struct {
-	RestCountriesAPI int `json:"restcountriesapi"`
-	CurrenciesAPI    int `json:"currenciesapi"`
-	MeteoAPI         int `json:"meteoapi"`
-	OpenaqAPI        int `json:"openaqapi"`
-	NominatimAPI     int `json:"nominatimapi"`
-	//NotificationDB   int    `json:"notificationdb"`
+	RestCountriesAPI int `json:"countries_api"`
+	MeteoAPI         int `json:"meteo_api"`
+	OpenaqAPI        int `json:"openaq_api"`
+	NominatimAPI     int `json:"nominatim_api"`
+	CurrenciesAPI    int `json:"currency_api"`
+	//NotificationDB   int    `json:"notification_db"`
 	//WebHooks int    `json:"webhooks"`
 	Version string `json:"version"`
 	Uptime  uint   `json:"uptime"`

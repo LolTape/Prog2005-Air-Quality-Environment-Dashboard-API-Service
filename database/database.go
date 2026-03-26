@@ -1,18 +1,55 @@
 package database
 
-
 import (
-	"fmt"
 	"context"
+	"log"
 
 	firebase "firebase.google.com/go"
-	"firebase.google.com/go/auth"
-
 	"google.golang.org/api/option"
 )
 
-opt := option.WithCredentialsFile("firebasekey.json")
-app, err := firebase.NewApp(context.Background(), nil, opt)
-if err != nil {
-return nil, fmt.Errorf("error initializing app: %v", err)
+// Firebase context and client used by Firestore functions throughout the program.
+var ctx context.Context
+
+/*
+Returns Firebase context and initializes if not already done.
+*/
+func GetFirebaseContext() context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return ctx
+}
+
+/*
+Initializes Firebase client and returns reference.
+Returns error if problems during initialization occur.
+*/
+func GetFirebaseClient() (*firestore.registration, error) {
+	// Firebase initialisation
+	ctx = GetFirebaseContext()
+
+	// We use a service account, load credentials file that you downloaded from your project's settings menu.
+	// It should reside in your project directory.
+	// Make sure this file is git-ignored, since it is the access token to the database.
+	sa := option.WithCredentialsFile("firebasekey.json")
+	app, err := firebase.NewApp(ctx, nil, sa)
+	if err != nil {
+		log.Println(err)
+		return nil, err
+	}
+
+	// Instantiate client
+	client, err := app.Firestore(ctx)
+
+	// Alternative setup, directly through Firestore (without initial reference to Firebase); but requires Project ID; useful if multiple projects are used
+	// client, err := firestore.NewClient(ctx, projectID)
+
+	// Check whether there is an error when connecting to Firestore
+	if err != nil {
+		log.Println(err)
+		return client, err
+	}
+
+	return client, nil
 }

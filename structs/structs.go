@@ -1,5 +1,19 @@
 package structs
 
+import (
+	"cloud.google.com/go/firestore"
+	firebase "firebase.google.com/go"
+	"firebase.google.com/go/auth"
+)
+
+// FirebaseClient
+// Holds the Firebase App and Auth client
+type FirebaseClient struct {
+	App             *firebase.App
+	Auth            *auth.Client
+	FirestoreClient *firestore.Client
+}
+
 // Represents uptime of service and status of APIs
 type StatusResponse struct {
 	RestCountriesAPI int `json:"countries_api"`
@@ -49,4 +63,23 @@ type ExchangeResponse struct {
 // ExchangeRates represends all the exchange rates from the base country
 type ExchangeRates struct {
 	Rates map[string]float64 `json:"rates"`
+}
+
+// Registrations represents all the registrations in the firebase database
+type Registrations struct {
+	country  string   `firestore:"country" json:"country"`
+	isoCode  string   `firestore:"isoCode" json:"isoCode"`
+	features Features `firestore:"Features" json:"Features"`
+}
+
+// Features represents all features you can include or disclude in the Registrations request
+type Features struct {
+	temperature      bool     `firestore:"temperature" json:"temperature"`
+	precipitation    bool     `firestore:"precipitation" json:"precipitation"`
+	airQuality       bool     `firestore:"airQuality" json:"airQuality"`
+	capital          bool     `firestore:"capital" json:"capital"`
+	coordinates      bool     `firestore:"coordinates" json:"coordinates"`
+	population       bool     `firestore:"population" json:"population"`
+	area             bool     `firestore:"area" json:"area"`
+	targetCurrencies []string `firestore:"targetCurrencies" json:"targetCurrencies"`
 }

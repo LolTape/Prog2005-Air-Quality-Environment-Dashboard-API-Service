@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 
+	"cloud.google.com/go/firestore"
 	firebase "firebase.google.com/go"
 	"google.golang.org/api/option"
 )
@@ -25,14 +26,14 @@ func GetFirebaseContext() context.Context {
 Initializes Firebase client and returns reference.
 Returns error if problems during initialization occur.
 */
-func GetFirebaseClient() (*firestore.registration, error) {
+func GetFirebaseClient() (*firestore.Client, error) {
 	// Firebase initialisation
 	ctx = GetFirebaseContext()
 
 	// We use a service account, load credentials file that you downloaded from your project's settings menu.
 	// It should reside in your project directory.
 	// Make sure this file is git-ignored, since it is the access token to the database.
-	sa := option.WithCredentialsFile("firebasekey.json")
+	sa := option.WithCredentialsFile("./demo-service-account.json")
 	app, err := firebase.NewApp(ctx, nil, sa)
 	if err != nil {
 		log.Println(err)

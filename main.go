@@ -3,12 +3,12 @@ package main
 import (
 	"assignment2/database"
 	"assignment2/handler"
+	"cloud.google.com/go/firestore"
 	"errors"
+	"google.golang.org/api/iterator"
 	"log"
 	"net/http"
 	"os"
-
-	"google.golang.org/api/iterator"
 )
 
 func main() {
@@ -31,24 +31,19 @@ func main() {
 
 	client, err := database.GetFirebaseClient()
 	if err != nil {
-		return
+		log.Fatalf("Failed to initialize Firebase client: %v", err)
 	}
 
-	ctx := database.GetFirebaseContext()
-	users := client.Auth.Users(ctx, "")
-	for {
-		user, err := users.Next()
-
-		if errors.Is(err, iterator.Done) {
-			break
+	// Ensure client is properly closed when application is shut down.
+	defer func() {
+		if err := client.Close(); err != nil {
+			log.Printf("Error closing Firestore client: %v", err)
 		}
+	}()
 
-		if err != nil {
-			log.Printf("Error in user fetch %v\n", err)
-			log.Println("Firebase Auth might not be enabled in the console. Continuing...")
-			break
-		}
-		log.Print(user)
+	// Handler instance to inject the Firestore client into.
+	handler := &handler.Handler{
+		Client: client,
 	}
 
 	// Start server

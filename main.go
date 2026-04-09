@@ -3,9 +3,6 @@ package main
 import (
 	"assignment2/database"
 	"assignment2/handler"
-	"cloud.google.com/go/firestore"
-	"errors"
-	"google.golang.org/api/iterator"
 	"log"
 	"net/http"
 	"os"
@@ -28,6 +25,7 @@ func main() {
 	router.HandleFunc(handler.STATUS_PATH, handler.StatusHandler)
 	router.HandleFunc(handler.INFO_PATH, handler.InfoHandler)
 	router.HandleFunc(handler.EXCHANGE_PATH, handler.ExchangeHandler)
+	router.HandleFunc(handler.NEW_REGISTRATION_PATH, handler.NewRegistration)
 
 	client, err := database.GetFirebaseClient()
 	if err != nil {
@@ -40,12 +38,12 @@ func main() {
 			log.Printf("Error closing Firestore client: %v", err)
 		}
 	}()
-
-	// Handler instance to inject the Firestore client into.
-	handler := &handler.Handler{
-		Client: client,
-	}
-
+	/*
+		// Handler instance to inject the Firestore client into.
+		handler := &handler.Handler{
+			Client: client,
+		}
+	*/
 	// Start server
 	log.Println("Starting server on port " + port + " ...")
 	log.Fatal(http.ListenAndServe(":"+port, router))

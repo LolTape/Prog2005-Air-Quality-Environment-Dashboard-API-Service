@@ -67,21 +67,19 @@ type ExchangeRates struct {
 
 // Registrations represents all the registrations in the firebase database
 type Registrations struct {
-	ID         string   `json:"id,omitempty"`
-	Country    string   `firestore:"country" json:"country"`
-	IsoCode    string   `firestore:"isoCode" json:"isoCode"`
-	Features   Features `firestore:"Features" json:"Features"`
-	LastChange string   `json:"lastChange,omitempty"`
+	country  string   `firestore:"country" json:"country"`
+	isoCode  string   `firestore:"isoCode" json:"isoCode"`
+	features Features `firestore:"Features" json:"Features"`
 }
 
 // Features represents all features you can include or disclude in the Registrations request
 type Features struct {
-	Temperature      bool     `firestore:"temperature" json:"temperature"`
-	Precipitation    bool     `firestore:"precipitation" json:"precipitation"`
-	AirQuality       bool     `firestore:"airQuality" json:"airQuality"`
-	Capital          bool     `firestore:"capital" json:"capital"`
-	Coordinates      bool     `firestore:"coordinates" json:"coordinates"`
-	Population       bool     `firestore:"population" json:"population"`
-	Area             bool     `firestore:"area" json:"area"`
-	TargetCurrencies []string `firestore:"targetCurrencies" json:"targetCurrencies"`
+	temperature      bool     `firestore:"temperature" json:"temperature"`
+	precipitation    bool     `firestore:"precipitation" json:"precipitation"`
+	airQuality       bool     `firestore:"airQuality" json:"airQuality"`
+	capital          bool     `firestore:"capital" json:"capital"`
+	coordinates      bool     `firestore:"coordinates" json:"coordinates"`
+	population       bool     `firestore:"population" json:"population"`
+	area             bool     `firestore:"area" json:"area"`
+	targetCurrencies []string `firestore:"targetCurrencies" json:"targetCurrencies"`
 }

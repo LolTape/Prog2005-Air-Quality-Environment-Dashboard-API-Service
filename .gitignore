@@ -1,0 +1,7 @@
+# IDE-greier
+.idea/
+
+# Firebase service account / credentials
+FirebaseCredentials.json
+database/adminsdk.json
+firebasekey.json

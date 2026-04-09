@@ -1,7 +1,7 @@
 package main
 
 import (
-	"assignment_1/handler"
+	"assignment2/handler"
 	"log"
 	"net/http"
 	"os"

@@ -1,7 +1,7 @@
 package utils
 
 import (
-	"assignment_1/structs"
+	"assignment2/structs"
 	"time"
 )
 

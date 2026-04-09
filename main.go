@@ -1,8 +1,8 @@
 package main
 
 import (
-	"assignment_1/database"
-	"assignment_1/handler"
+	"assignment2/database"
+	"assignment2/handler"
 	"errors"
 	"log"
 	"net/http"

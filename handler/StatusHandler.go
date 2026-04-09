@@ -1,8 +1,8 @@
 package handler
 
 import (
-	"assignment_1/structs"
-	"assignment_1/utils"
+	"assignment2/structs"
+	"assignment2/utils"
 	"encoding/json"
 	"log"
 	"net/http"

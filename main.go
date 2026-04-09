@@ -1,10 +1,14 @@
 package main
 
 import (
-	"assignment_1/handler"
+	"assignment2/database"
+	"assignment2/handler"
+	"errors"
 	"log"
 	"net/http"
 	"os"
+
+	"google.golang.org/api/iterator"
 )
 
 func main() {
@@ -24,6 +28,28 @@ func main() {
 	router.HandleFunc(handler.STATUS_PATH, handler.StatusHandler)
 	router.HandleFunc(handler.INFO_PATH, handler.InfoHandler)
 	router.HandleFunc(handler.EXCHANGE_PATH, handler.ExchangeHandler)
+
+	client, err := database.GetFirebaseClient()
+	if err != nil {
+		return
+	}
+
+	ctx := database.GetFirebaseContext()
+	users := client.Auth.Users(ctx, "")
+	for {
+		user, err := users.Next()
+
+		if errors.Is(err, iterator.Done) {
+			break
+		}
+
+		if err != nil {
+			log.Printf("Error in user fetch %v\n", err)
+			log.Println("Firebase Auth might not be enabled in the console. Continuing...")
+			break
+		}
+		log.Print(user)
+	}
 
 	// Start server
 	log.Println("Starting server on port " + port + " ...")

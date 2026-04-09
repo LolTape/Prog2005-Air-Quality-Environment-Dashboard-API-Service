@@ -1,5 +1,19 @@
 package structs
 
+import (
+	"cloud.google.com/go/firestore"
+	firebase "firebase.google.com/go"
+	"firebase.google.com/go/auth"
+)
+
+// FirebaseClient
+// Holds the Firebase App and Auth client
+type FirebaseClient struct {
+	App             *firebase.App
+	Auth            *auth.Client
+	FirestoreClient *firestore.Client
+}
+
 // Represents uptime of service and status of APIs
 type StatusResponse struct {
 	RestCountriesAPI int `json:"countries_api"`

@@ -1,12 +1,14 @@
 package utils
 
 import (
-	"assignment_1/structs"
+	"assignment2/structs"
 	"time"
 )
 
-// UpTime Finds ands returns the second since program launched
-func UpTime() uint { return uint(time.Since(StartTime).Seconds()) }
+// UpTime returns the seconds since program launch.
+func UpTime() uint {
+	return uint(time.Since(StartTime).Seconds())
+}
 
 // ExtractBaseCurrency extracts the currency code
 // Parameters:

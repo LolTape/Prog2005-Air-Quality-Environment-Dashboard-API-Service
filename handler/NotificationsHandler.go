@@ -48,12 +48,12 @@ func handlePostNotification(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Normaliser felter
+	// Trim and normalize input
 	reg.URL = strings.TrimSpace(reg.URL)
 	reg.Country = strings.TrimSpace(strings.ToUpper(reg.Country))
 	reg.Event = strings.TrimSpace(strings.ToUpper(reg.Event))
 
-	// 1. Basic validering
+	// Basic validation of input
 	if reg.URL == "" {
 		writeJSONError(w, http.StatusBadRequest, "url is required")
 		return
@@ -72,7 +72,7 @@ func handlePostNotification(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 2. Ekstra validering for THRESHOLD
+	// Extra validation for THRESHOLD events
 	if reg.Event == "THRESHOLD" {
 		if reg.Threshold == nil {
 			writeJSONError(w, http.StatusBadRequest, "threshold object is required for THRESHOLD event")
@@ -98,16 +98,15 @@ func handlePostNotification(w http.ResponseWriter, r *http.Request) {
 			writeJSONError(w, http.StatusBadRequest, "invalid threshold.operator, must be '>' or '<'")
 			return
 		}
-		// value får bare være float64, vi stoler på JSON-dekodingen
 	} else {
-		// For ikke-THRESHOLD events skal Threshold være nil (rydder opp hvis klient sender noe rart)
+		// For non-THRESHOLD events, ensure threshold is nil
 		reg.Threshold = nil
 	}
 
-	// 3. Generer ID
+	// Generates ID for the notification registration
 	reg.ID = generateNotificationID()
 
-	// 4. Lagre i Firestore
+	// Save to Firestore
 	client, err := database.GetFirebaseClient()
 	if err != nil {
 		log.Println("could not get firestore client:", err)
@@ -117,7 +116,6 @@ func handlePostNotification(w http.ResponseWriter, r *http.Request) {
 
 	ctx := database.GetFirebaseContext()
 
-	// Collection-navn kan dere velge selv – jeg kaller den "notifications"
 	_, err = client.Collection("notifications").Doc(reg.ID).Set(ctx, reg)
 	if err != nil {
 		log.Println("error saving notification registration:", err)
@@ -125,7 +123,7 @@ func handlePostNotification(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 5. Svar: 201 + { "id": "<...>" }
+	//  Respond with the ID of the created registration
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 

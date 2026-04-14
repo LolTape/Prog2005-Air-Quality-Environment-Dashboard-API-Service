@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"cloud.google.com/go/firestore"
 )
 
 // generateAPIKey creates a key in the format "sk-envdash-<16 random hex chars>"
@@ -35,7 +37,13 @@ func AuthenticationHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+	// Key present in path: handle single-key operations
+	switch r.Method {
+	case http.MethodDelete:
+		handleRevokeAPIKey(w, r, id)
+	default:
+		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+	}
 }
 
 // handleRegisterClient registers a new client and returns an API key.
@@ -97,4 +105,35 @@ func handleRegisterClient(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewEncoder(w).Encode(resp); err != nil {
 		log.Println("error encoding auth response:", err)
 	}
+}
+
+// handleRevokeAPIKey marks an API key as revoked in Firestore.
+// Returns 204 No Content on success, or 404 if the key does not exist.
+func handleRevokeAPIKey(w http.ResponseWriter, _ *http.Request, key string) {
+	client, err := database.GetFirebaseClient()
+	if err != nil {
+		log.Println("could not get firestore client:", err)
+		writeJSONError(w, http.StatusInternalServerError, "database error")
+		return
+	}
+	ctx := database.GetFirebaseContext()
+
+	// Check that the key exists before revoking
+	_, err = client.Collection("apikeys").Doc(key).Get(ctx)
+	if err != nil {
+		writeJSONError(w, http.StatusNotFound, "api key not found")
+		return
+	}
+
+	// Mark as revoked instead of deleting, so middleware can return 403 vs 401
+	_, err = client.Collection("apikeys").Doc(key).Update(ctx, []firestore.Update{
+		{Path: "revoked", Value: true},
+	})
+	if err != nil {
+		log.Println("error revoking api key:", err)
+		writeJSONError(w, http.StatusInternalServerError, "database error")
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }

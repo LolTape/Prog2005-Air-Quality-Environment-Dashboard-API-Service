@@ -3,6 +3,7 @@ package handler
 import (
 	"assignment2/database"
 	"assignment2/structs"
+	"context"
 	"encoding/json"
 	"errors"
 	"log"
@@ -82,12 +83,7 @@ func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 }
 
 
-
-
-
-
-
-
+func buildDashboard(ctx context.Context, registration *structs.Registration) (*structs.DashboardResponse, error) {
 
 
 

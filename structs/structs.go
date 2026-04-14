@@ -98,3 +98,18 @@ type WebhookRegistration struct {
 	Event     string           `json:"event" firestore:"event"`
 	Threshold *ThresholdConfig `json:"threshold,omitempty" firestore:"threshold,omitempty"`
 }
+
+// ApiKeyRequest represents the request body for POST /auth/
+type ApiKeyRequest struct {
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+// ApiKey represents a registered API key stored in Firestore
+type ApiKey struct {
+	Key       string `json:"key" firestore:"key"`
+	Name      string `json:"name" firestore:"name"`
+	Email     string `json:"email" firestore:"email"`
+	CreatedAt string `json:"createdAt" firestore:"createdAt"`
+	Revoked   bool   `json:"revoked" firestore:"revoked"`
+}

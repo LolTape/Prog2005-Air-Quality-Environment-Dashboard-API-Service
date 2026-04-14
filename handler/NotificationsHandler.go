@@ -9,6 +9,8 @@ import (
 	"log"
 	"net/http"
 	"strings"
+
+	"google.golang.org/api/iterator"
 )
 
 // errorResponse is used to send structured JSON error messages
@@ -39,16 +41,16 @@ func NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimPrefix(r.URL.Path, NOTIFICATIONS_PATH)
 
 	if id == "" {
-		// No ID in path: handle collection-level operations
 		switch r.Method {
 		case http.MethodPost:
 			handlePostNotification(w, r)
+		case http.MethodGet:
+			handleListNotifications(w, r)
 		default:
 			writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
 		}
 		return
 	}
-
 	// ID present in path: handle single-document operations
 	switch r.Method {
 	case http.MethodGet:
@@ -156,7 +158,7 @@ func handlePostNotification(w http.ResponseWriter, r *http.Request) {
 
 // handleGetNotificationByID retrieves a single webhook registration by its Firestore document ID.
 // Returns 200 OK with the registration, or 404 if not found.
-func handleGetNotificationByID(w http.ResponseWriter, r *http.Request, id string) {
+func handleGetNotificationByID(w http.ResponseWriter, _ *http.Request, id string) {
 	client, err := database.GetFirebaseClient()
 	if err != nil {
 		log.Println("could not get firestore client:", err)
@@ -183,5 +185,51 @@ func handleGetNotificationByID(w http.ResponseWriter, r *http.Request, id string
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(reg); err != nil {
 		log.Println("error encoding notification response:", err)
+	}
+}
+
+// handleListNotifications retrieves all webhook registrations from Firestore.
+// Returns 200 OK with a JSON array (empty array if none exist).
+func handleListNotifications(w http.ResponseWriter, _ *http.Request) {
+	client, err := database.GetFirebaseClient()
+	if err != nil {
+		log.Println("could not get firestore client:", err)
+		writeJSONError(w, http.StatusInternalServerError, "database error")
+		return
+	}
+	ctx := database.GetFirebaseContext()
+
+	iter := client.Collection("notifications").Documents(ctx)
+	defer iter.Stop()
+
+	var result []structs.WebhookRegistration
+
+	for {
+		doc, err := iter.Next()
+		if err == iterator.Done {
+			break
+		}
+		if err != nil {
+			log.Println("error iterating notifications:", err)
+			writeJSONError(w, http.StatusInternalServerError, "database error")
+			return
+		}
+
+		var reg structs.WebhookRegistration
+		if err := doc.DataTo(&reg); err != nil {
+			log.Println("error decoding notification document:", err)
+			continue
+		}
+		result = append(result, reg)
+	}
+
+	// Return empty array instead of null when there are no registrations
+	if result == nil {
+		result = []structs.WebhookRegistration{}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(result); err != nil {
+		log.Println("error encoding notifications list:", err)
 	}
 }

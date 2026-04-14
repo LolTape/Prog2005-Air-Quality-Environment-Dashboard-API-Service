@@ -2,16 +2,18 @@ package handler
 
 import (
 	"assignment2/database"
+	"assignment2/internal"
 	"assignment2/structs"
+	"assignment2/utils"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"strings"
 	"time"
-
 	"cloud.google.com/go/firestore"
 )
 
@@ -35,56 +37,54 @@ func DashboardHandler(w http.ResponseWriter, r *http.Request) {
 func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 	fullPath := r.URL.Path
 	prefix := "/envdash/v1/dashboards/"
-	registrationCode := fullPath[len(prefix):]
+	id := fullPath[len(prefix):]
 
-	registrationCode = strings.ToLower(registrationCode)
+	id = strings.ToLower(id)
 
-	url := "http://129.241.150.113:8080/v3.1/alpha/" + registrationCode
-
-
-	client, err := database.GetFirebaseClient()
+	// Get registration from Firebase
+	reg, err := handler.GetRegistration(id)
 	if err != nil {
-		log.Println("failed to initialize firestore client:", err)
-		http.Error(w, "database unavailable", http.StatusInternalServerError)
-		return
-	}
-	defer func() {
-		if err := client.Close(); err != nil {
-			log.Println("failed closing firestore client:", err)
-		}
-	}()
-
-
-
- 	// Gets the registration
-	registration, err := getRegistration(r.Context(), client, registrationCode)
-	if err != nil {
-		if errors.Is(err, firestore.ErrNotFound) {
-			http.Error(w, "registration not found", http.StatusNotFound)
-			return
-		}
-		log.Println("failed retrieving registration:", err)
-		http.Error(w, "failed to retrieve registration", http.StatusInternalServerError)
+		http.Error(w, fmt.Sprintf(`{"error":"configuration not found: %s"}`, err.Error()), http.StatusNotFound)
 		return
 	}
 
-
-	// calls to build the dashboard
-	dashboard, err := buildDashboard(r.Context(), registration)
+	// Build dashboard response and return even if fail halfway
+	dashboard, err := buildDashboard(reg)
 	if err != nil {
-		log.Println("failed building dashboard:", err)
-		http.Error(w, "failed to build dashboard", http.StatusInternalServerError)
-		return
+		log.Println("failed to build dashboard: ", err)
 	}
 
+
+
+	// Send response
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	_ = json.NewEncoder(w).Encode(dashboard)
+	json.NewEncoder(w).Encode(dashboard)
 }
 
 
-func buildDashboard(ctx context.Context, registration *structs.Registration) (*structs.DashboardResponse, error) {
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// writeJSONError writes a JSON formatted error response.
+func writeJSONError(w http.ResponseWriter, status int, message string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(map[string]string{"error": message})
+}
 
 
 

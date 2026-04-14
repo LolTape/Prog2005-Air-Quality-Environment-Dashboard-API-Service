@@ -1,10 +1,20 @@
 package handler
 
 import (
+	"assignment2/database"
+	"assignment2/structs"
+	"encoding/json"
+	"errors"
+	"log"
 	"net/http"
+	"os"
 	"strings"
 	"time"
+
+	"cloud.google.com/go/firestore"
 )
+
+var OpenAQAPIKey = os.Getenv("OPENAQ_API_KEY")
 
 func DashboardHandler(w http.ResponseWriter, r *http.Request) {
 
@@ -19,6 +29,8 @@ func DashboardHandler(w http.ResponseWriter, r *http.Request) {
 
 }
 
+
+
 func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 	fullPath := r.URL.Path
 	prefix := "/envdash/v1/dashboards/"
@@ -27,12 +39,63 @@ func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 	registrationCode = strings.ToLower(registrationCode)
 
 	url := "http://129.241.150.113:8080/v3.1/alpha/" + registrationCode
-	client := &http.Client{Timeout: 5 * time.Second}
 
-	if registrationCode == r.URL.Path { // If the path is invalid
-		http.Error(w, "Invalid path", http.StatusBadRequest)
+
+	client, err := database.GetFirebaseClient()
+	if err != nil {
+		log.Println("failed to initialize firestore client:", err)
+		http.Error(w, "database unavailable", http.StatusInternalServerError)
 		return
 	}
+	defer func() {
+		if err := client.Close(); err != nil {
+			log.Println("failed closing firestore client:", err)
+		}
+	}()
+
+
+
+ 	// Gets the registration
+	registration, err := getRegistration(r.Context(), client, registrationCode)
+	if err != nil {
+		if errors.Is(err, firestore.ErrNotFound) {
+			http.Error(w, "registration not found", http.StatusNotFound)
+			return
+		}
+		log.Println("failed retrieving registration:", err)
+		http.Error(w, "failed to retrieve registration", http.StatusInternalServerError)
+		return
+	}
+
+
+	// calls to build the dashboard
+	dashboard, err := buildDashboard(r.Context(), registration)
+	if err != nil {
+		log.Println("failed building dashboard:", err)
+		http.Error(w, "failed to build dashboard", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(dashboard)
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 	{
 		"country": "Norway",

@@ -26,6 +26,7 @@ func main() {
 	router.HandleFunc(handler.INFO_PATH, handler.InfoHandler)
 	router.HandleFunc(handler.EXCHANGE_PATH, handler.ExchangeHandler)
 	router.HandleFunc(handler.NEW_REGISTRATION_PATH, handler.NewRegistration)
+	router.HandleFunc(handler.DASHBOARDS_PATH, handler.DashboardHandler)
 
 	client, err := database.GetFirebaseClient()
 	if err != nil {

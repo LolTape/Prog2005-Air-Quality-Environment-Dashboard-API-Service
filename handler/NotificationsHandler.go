@@ -11,35 +11,55 @@ import (
 	"strings"
 )
 
-// errorResponse brukes til å sende JSON-feilmeldinger
+// errorResponse is used to send structured JSON error messages
 type errorResponse struct {
 	Error string `json:"error"`
 }
 
+// writeJSONError writes a JSON error response with the given status code and message
 func writeJSONError(w http.ResponseWriter, status int, msg string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(errorResponse{Error: msg})
 }
 
-// generateID lager en tilfeldig 8-byte hex-streng, f.eks. "kDwvOIcsueiwe"-ish
+// generateNotificationID creates a random 8-byte hex string, e.g. "3d7b9b07d3965eb4"
 func generateNotificationID() string {
 	bytes := make([]byte, 8)
 	_, _ = rand.Read(bytes)
 	return hex.EncodeToString(bytes)
 }
 
-// NotificationsHandler er "entrypoint" for /notifications/
+// NotificationsHandler is the entry point for all /notifications/ requests.
+// Routes based on whether an ID is present in the URL path and the HTTP method used.
 func NotificationsHandler(w http.ResponseWriter, r *http.Request) {
+	// Strip the base path to check if an ID was provided
+	// "/envdash/v1/notifications/abc123" → "abc123"
+	// "/envdash/v1/notifications/"       → ""
+	id := strings.TrimPrefix(r.URL.Path, NOTIFICATIONS_PATH)
+
+	if id == "" {
+		// No ID in path: handle collection-level operations
+		switch r.Method {
+		case http.MethodPost:
+			handlePostNotification(w, r)
+		default:
+			writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+		}
+		return
+	}
+
+	// ID present in path: handle single-document operations
 	switch r.Method {
-	case http.MethodPost:
-		handlePostNotification(w, r)
+	case http.MethodGet:
+		handleGetNotificationByID(w, r, id)
 	default:
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
 	}
 }
 
-// handlePostNotification registrerer en ny webhook i Firestore
+// handlePostNotification registers a new webhook in Firestore.
+// Returns 201 Created with the generated ID, or 400 if validation fails.
 func handlePostNotification(w http.ResponseWriter, r *http.Request) {
 	var reg structs.WebhookRegistration
 
@@ -53,7 +73,7 @@ func handlePostNotification(w http.ResponseWriter, r *http.Request) {
 	reg.Country = strings.TrimSpace(strings.ToUpper(reg.Country))
 	reg.Event = strings.TrimSpace(strings.ToUpper(reg.Event))
 
-	// Basic validation of input
+	// Validate required fields
 	if reg.URL == "" {
 		writeJSONError(w, http.StatusBadRequest, "url is required")
 		return
@@ -66,7 +86,6 @@ func handlePostNotification(w http.ResponseWriter, r *http.Request) {
 		"INVOKE":    true,
 		"THRESHOLD": true,
 	}
-
 	if !allowedEvents[reg.Event] {
 		writeJSONError(w, http.StatusBadRequest, "invalid event type")
 		return
@@ -88,22 +107,27 @@ func handlePostNotification(w http.ResponseWriter, r *http.Request) {
 			"temperature":   true,
 			"precipitation": true,
 		}
-
 		if !allowedFields[reg.Threshold.Field] {
 			writeJSONError(w, http.StatusBadRequest, "invalid threshold.field")
 			return
 		}
 
-		if reg.Threshold.Operator != ">" && reg.Threshold.Operator != "<" {
-			writeJSONError(w, http.StatusBadRequest, "invalid threshold.operator, must be '>' or '<'")
+		allowedOperators := map[string]bool{
+			">":  true,
+			"<":  true,
+			">=": true, // Advanced task: support >= and <=
+			"<=": true,
+		}
+		if !allowedOperators[reg.Threshold.Operator] {
+			writeJSONError(w, http.StatusBadRequest, "invalid threshold.operator, must be '>', '<', '>=' or '<='")
 			return
 		}
 	} else {
-		// For non-THRESHOLD events, ensure threshold is nil
+		// For non-THRESHOLD events, threshold must be nil
 		reg.Threshold = nil
 	}
 
-	// Generates ID for the notification registration
+	// Generate unique ID
 	reg.ID = generateNotificationID()
 
 	// Save to Firestore
@@ -113,24 +137,51 @@ func handlePostNotification(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusInternalServerError, "database error")
 		return
 	}
-
 	ctx := database.GetFirebaseContext()
 
 	_, err = client.Collection("notifications").Doc(reg.ID).Set(ctx, reg)
 	if err != nil {
-		log.Println("error saving notification registration:", err)
+		log.Println("error saving notification:", err)
 		writeJSONError(w, http.StatusInternalServerError, "database error")
 		return
 	}
 
-	//  Respond with the ID of the created registration
+	// Respond with the generated ID
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-
-	resp := map[string]string{
-		"id": reg.ID,
+	if err := json.NewEncoder(w).Encode(map[string]string{"id": reg.ID}); err != nil {
+		log.Println("error encoding notification response:", err)
 	}
-	if err := json.NewEncoder(w).Encode(resp); err != nil {
+}
+
+// handleGetNotificationByID retrieves a single webhook registration by its Firestore document ID.
+// Returns 200 OK with the registration, or 404 if not found.
+func handleGetNotificationByID(w http.ResponseWriter, r *http.Request, id string) {
+	client, err := database.GetFirebaseClient()
+	if err != nil {
+		log.Println("could not get firestore client:", err)
+		writeJSONError(w, http.StatusInternalServerError, "database error")
+		return
+	}
+	ctx := database.GetFirebaseContext()
+
+	// Fetch document from Firestore using the ID as the document key
+	doc, err := client.Collection("notifications").Doc(id).Get(ctx)
+	if err != nil {
+		writeJSONError(w, http.StatusNotFound, "notification not found")
+		return
+	}
+
+	// Decode Firestore document data into struct
+	var reg structs.WebhookRegistration
+	if err := doc.DataTo(&reg); err != nil {
+		log.Println("error decoding notification document:", err)
+		writeJSONError(w, http.StatusInternalServerError, "database error")
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(reg); err != nil {
 		log.Println("error encoding notification response:", err)
 	}
 }

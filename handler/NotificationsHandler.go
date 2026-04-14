@@ -55,6 +55,8 @@ func NotificationsHandler(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
 		handleGetNotificationByID(w, r, id)
+	case http.MethodDelete:
+		handleDeleteNotificationByID(w, r, id)
 	default:
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
 	}
@@ -232,4 +234,34 @@ func handleListNotifications(w http.ResponseWriter, _ *http.Request) {
 	if err := json.NewEncoder(w).Encode(result); err != nil {
 		log.Println("error encoding notifications list:", err)
 	}
+}
+
+// handleDeleteNotificationByID deletes a webhook registration by its Firestore document ID.
+// Returns 204 No Content on success, or 404 if not found.
+func handleDeleteNotificationByID(w http.ResponseWriter, _ *http.Request, id string) {
+	client, err := database.GetFirebaseClient()
+	if err != nil {
+		log.Println("could not get firestore client:", err)
+		writeJSONError(w, http.StatusInternalServerError, "database error")
+		return
+	}
+	ctx := database.GetFirebaseContext()
+
+	// Check if document exists before deleting
+	_, err = client.Collection("notifications").Doc(id).Get(ctx)
+	if err != nil {
+		writeJSONError(w, http.StatusNotFound, "notification not found")
+		return
+	}
+
+	// Delete the document
+	_, err = client.Collection("notifications").Doc(id).Delete(ctx)
+	if err != nil {
+		log.Println("error deleting notification:", err)
+		writeJSONError(w, http.StatusInternalServerError, "database error")
+		return
+	}
+
+	// 204 No Content – empty body
+	w.WriteHeader(http.StatusNoContent)
 }

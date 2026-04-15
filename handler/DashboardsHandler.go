@@ -12,8 +12,6 @@ import (
 	"time"
 )
 
-var OpenAQAPIKey = os.Getenv("OPENAQ_API_KEY")
-
 func DashboardHandler(w http.ResponseWriter, r *http.Request) {
 
 	switch r.Method {

@@ -85,7 +85,6 @@ type Registration struct {
 	LastChange string   `json:"lastChange,omitempty"`
 }
 
-
 type ThresholdConfig struct {
 	Field    string  `json:"field" firestore:"field"`
 	Operator string  `json:"operator" firestore:"operator"`
@@ -98,6 +97,7 @@ type WebhookRegistration struct {
 	Country   string           `json:"country,omitempty" firestore:"country,omitempty"`
 	Event     string           `json:"event" firestore:"event"`
 	Threshold *ThresholdConfig `json:"threshold,omitempty" firestore:"threshold,omitempty"`
+}
 
 type FeaturesPatch struct {
 	Temperature      *bool     `json:"temperature"`

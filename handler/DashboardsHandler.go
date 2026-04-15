@@ -1,20 +1,15 @@
 package handler
 
 import (
-	"assignment2/database"
-	"assignment2/internal"
 	"assignment2/structs"
-	"assignment2/utils"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"strings"
 	"time"
-	"cloud.google.com/go/firestore"
 )
 
 var OpenAQAPIKey = os.Getenv("OPENAQ_API_KEY")
@@ -32,8 +27,6 @@ func DashboardHandler(w http.ResponseWriter, r *http.Request) {
 
 }
 
-
-
 func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 	fullPath := r.URL.Path
 	prefix := "/envdash/v1/dashboards/"
@@ -42,28 +35,23 @@ func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 	id = strings.ToLower(id)
 
 	// Gets registration from Firebase
-	reg, err := GetRegistration(id)
+	reg, err := GetRegistration(r.Context(), id)
 	if err != nil {
 		http.Error(w, fmt.Sprintf(`{"error":"configuration not found: %s"}`, err.Error()), http.StatusNotFound)
 		return
 	}
 
 	// Builds dashboard response and returns even if it fails halfway
-	dashboard, err := buildDashboard(reg)
+	dashboard, err := buildDashboard(&reg)
 	if err != nil {
 		log.Println("failed to build dashboard: ", err)
 	}
-
-
 
 	// Sends response
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(dashboard)
 }
-
-
-
 
 // buildDashboard fills a DashboardResponse from a Registration and live external data.
 func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, error) {
@@ -73,7 +61,6 @@ func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, erro
 		log.Printf("warning: could not fetch country data for %s: %v", reg.IsoCode, err)
 		// Continues with partial data
 	}
-
 
 	resp := &structs.DashboardResponse{
 		Country:       reg.Country,
@@ -182,8 +169,6 @@ func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, erro
 	return resp, nil
 }
 
-
-
 // fetchCountryData retrieves country information from REST Countries API.
 func fetchCountryData(isoCode string) (*structs.CountryData, error) {
 	url := fmt.Sprintf("http://129.241.150.113:8080/v3.1/alpha/%s?fields=name,cca2,capital,latlng,population,area,currencies", isoCode)
@@ -209,11 +194,11 @@ func fetchCountryData(isoCode string) (*structs.CountryData, error) {
 		Name struct {
 			Common string `json:"common"`
 		} `json:"name"`
-		CCA2       string                 `json:"cca2"`
-		Capital    []string               `json:"capital"`
-		LatLng     []float64              `json:"latlng"`
-		Population int64                  `json:"population"`
-		Area       float64                `json:"area"`
+		CCA2       string    `json:"cca2"`
+		Capital    []string  `json:"capital"`
+		LatLng     []float64 `json:"latlng"`
+		Population int64     `json:"population"`
+		Area       float64   `json:"area"`
 		Currencies map[string]struct {
 			Currency string
 		} `json:"currencies"`
@@ -227,7 +212,6 @@ func fetchCountryData(isoCode string) (*structs.CountryData, error) {
 	for k := range raw.Currencies {
 		currencies[k] = struct{}{}
 	}
-
 
 	return &structs.CountryData{
 		Name:       raw.Name,
@@ -263,7 +247,7 @@ func fetchWeather(lat, lng float64) (*structs.WeatherData, error) {
 
 	var raw struct {
 		Daily struct {
-			TemperatureMean []float64 `json:"temperature_2m_mean"`
+			TemperatureMean  []float64 `json:"temperature_2m_mean"`
 			PrecipitationSum []float64 `json:"precipitation_sum"`
 		} `json:"daily"`
 	}
@@ -290,9 +274,6 @@ func fetchWeather(lat, lng float64) (*structs.WeatherData, error) {
 	}
 	return weather, nil
 }
-
-
-
 
 // fetchAirQuality retrieves PM2,5 and PM10 from nearest stations within 25km.
 func fetchAirQuality(lat, lng float64) (*structs.AirQualityData, error) {
@@ -400,54 +381,60 @@ func fetchAirQuality(lat, lng float64) (*structs.AirQualityData, error) {
 	}, nil
 }
 
+// fetchExchangeRates retrieves exchange rates for a given base currency.
+func fetchExchangeRates(baseCurrency string) (map[string]float64, error) {
+	url := fmt.Sprintf("http://129.241.150.113:9090/currency/%s", baseCurrency)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
 
-
-
-
-
-
-
-
-// writeJSONError writes a JSON formatted error response.
-func writeJSONError(w http.ResponseWriter, status int, message string) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(map[string]string{"error": message})
-}
-
-
-
-
-
-
-
-
-	{
-		"country": "Norway",
-		"isoCode": "NO",
-		"features": {
-		"temperature": -1.2,
-			"precipitation": 0.80,
-			"airQuality": {
-			"pm25": 8.4,
-				"pm10": 14.2,
-				"level": "Good"
-		},
-		"capital": "Oslo",
-			"coordinates": {
-			"latitude": 62.0,
-				"longitude": 10.0
-		},
-		"population": 5379475,
-			"area": 323802.0,
-			"targetCurrencies": {
-			"EUR": 0.087701,
-				"USD": 0.095184,
-				"SEK": 0.978272
-		}
-	},
-		"lastRetrieval": "20250301 18:15"
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
 	}
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
 
-
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("Currency API returned %d", resp.StatusCode)
+	}
+	var ratesResp struct {
+		Rates map[string]float64 `json:"rates"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&ratesResp); err != nil {
+		return nil, err
+	}
+	return ratesResp.Rates, nil
 }
+
+//{
+//	"country": "Norway",
+//	"isoCode": "NO",
+//	"features": {
+//	"temperature": -1.2,
+//		"precipitation": 0.80,
+//		"airQuality": {
+//		"pm25": 8.4,
+//			"pm10": 14.2,
+//			"level": "Good"
+//	},
+//	"capital": "Oslo",
+//		"coordinates": {
+//		"latitude": 62.0,
+//			"longitude": 10.0
+//	},
+//	"population": 5379475,
+//		"area": 323802.0,
+//		"targetCurrencies": {
+//		"EUR": 0.087701,
+//			"USD": 0.095184,
+//			"SEK": 0.978272
+//	}
+//},
+//	"lastRetrieval": "20250301 18:15"
+//}
+
+//}

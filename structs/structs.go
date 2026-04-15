@@ -84,3 +84,20 @@ type Registration struct {
 	Features   Features `json:"features"`
 	LastChange string   `json:"lastChange,omitempty"`
 }
+
+type FeaturesPatch struct {
+	Temperature      *bool     `json:"temperature"`
+	Precipitation    *bool     `json:"precipitation"`
+	AirQuality       *bool     `json:"airQuality"`
+	Capital          *bool     `json:"capital"`
+	Coordinates      *bool     `json:"coordinates"`
+	Population       *bool     `json:"population"`
+	Area             *bool     `json:"area"`
+	TargetCurrencies *[]string `json:"targetCurrencies"`
+}
+
+type RegistrationPatch struct {
+	Country  *string        `json:"country"`
+	IsoCode  *string        `json:"isoCode"`
+	Features *FeaturesPatch `json:"features"`
+}

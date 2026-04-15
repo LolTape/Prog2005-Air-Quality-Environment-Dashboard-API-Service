@@ -2,6 +2,7 @@ package utils
 
 import (
 	"assignment2/structs"
+	"strconv"
 	"time"
 )
 
@@ -19,4 +20,8 @@ func ExtractBaseCurrency(exchange structs.Exchange) string {
 		return code //returns the first key
 	}
 	return "" // fallback if map is empty
+}
+
+func GenerateID() string {
+	return strconv.FormatInt(time.Now().UnixNano(), 10)
 }

@@ -85,6 +85,7 @@ type Registration struct {
 	LastChange string   `json:"lastChange,omitempty"`
 }
 
+
 type ThresholdConfig struct {
 	Field    string  `json:"field" firestore:"field"`
 	Operator string  `json:"operator" firestore:"operator"`
@@ -97,4 +98,20 @@ type WebhookRegistration struct {
 	Country   string           `json:"country,omitempty" firestore:"country,omitempty"`
 	Event     string           `json:"event" firestore:"event"`
 	Threshold *ThresholdConfig `json:"threshold,omitempty" firestore:"threshold,omitempty"`
+
+type FeaturesPatch struct {
+	Temperature      *bool     `json:"temperature"`
+	Precipitation    *bool     `json:"precipitation"`
+	AirQuality       *bool     `json:"airQuality"`
+	Capital          *bool     `json:"capital"`
+	Coordinates      *bool     `json:"coordinates"`
+	Population       *bool     `json:"population"`
+	Area             *bool     `json:"area"`
+	TargetCurrencies *[]string `json:"targetCurrencies"`
+}
+
+type RegistrationPatch struct {
+	Country  *string        `json:"country"`
+	IsoCode  *string        `json:"isoCode"`
+	Features *FeaturesPatch `json:"features"`
 }

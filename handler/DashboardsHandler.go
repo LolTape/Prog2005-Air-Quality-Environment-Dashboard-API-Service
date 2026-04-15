@@ -286,7 +286,7 @@ func fetchWeather(lat, lng float64) (*structs.WeatherData, error) {
 
 // fetchAirQuality retrieves PM2,5 and PM10 from nearest stations within 25km.
 func fetchAirQuality(lat, lng float64) (*structs.AirQualityData, error) {
-	// Find stations within 50km
+	// Find stations within 25km
 	locationURL := fmt.Sprintf("https://api.openaq.org/v3/locations?coordinates=%f,%f&radius=%d&limit=%d&page=%d", lat, lng, openAQ_Radius_Meters, openAQ_location_limit, openAQ_latest_rows_limit)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -319,7 +319,7 @@ func fetchAirQuality(lat, lng float64) (*structs.AirQualityData, error) {
 		return nil, err
 	}
 	if len(locResp.Results) == 0 {
-		return nil, fmt.Errorf("no stations within 50km")
+		return nil, fmt.Errorf("no stations within 25km")
 	}
 
 	//Gets latest measurements from the first station

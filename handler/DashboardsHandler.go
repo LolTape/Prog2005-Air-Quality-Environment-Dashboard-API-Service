@@ -48,7 +48,10 @@ func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 	// Sends response
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(dashboard)
+	if err := json.NewEncoder(w).Encode(dashboard); err != nil {
+		log.Printf("failed to encode dashboard response: %v", err)
+	}
+
 }
 
 // buildDashboard fills a DashboardResponse from a Registration and live external data.
@@ -182,7 +185,11 @@ func fetchCountryData(isoCode string) (*structs.CountryData, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if cerr := resp.Body.Close(); cerr != nil {
+			log.Printf("error closing body in fetchCountryData: %v", cerr)
+		}
+	}()
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("REST Countries returned %d", resp.StatusCode)
@@ -237,7 +244,11 @@ func fetchWeather(lat, lng float64) (*structs.WeatherData, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if cerr := resp.Body.Close(); cerr != nil {
+			log.Printf("error closing body in fetchWeather: %v", cerr)
+		}
+	}()
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("Open-Meteo returned %d", resp.StatusCode)
@@ -290,7 +301,11 @@ func fetchAirQuality(lat, lng float64) (*structs.AirQualityData, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if cerr := resp.Body.Close(); cerr != nil {
+			log.Printf("error closing body (locations) in fetchAirQuality: %v", cerr)
+		}
+	}()
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("OpenAQ locations returned %d", resp.StatusCode)
@@ -319,7 +334,11 @@ func fetchAirQuality(lat, lng float64) (*structs.AirQualityData, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp2.Body.Close()
+	defer func() {
+		if cerr := resp2.Body.Close(); cerr != nil {
+			log.Printf("error closing body (latest) in fetchAirQuality: %v", cerr)
+		}
+	}()
 
 	if resp2.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("OpenAQ latest returned %d", resp2.StatusCode)
@@ -394,7 +413,11 @@ func fetchExchangeRates(baseCurrency string) (map[string]float64, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if cerr := resp.Body.Close(); cerr != nil {
+			log.Printf("error closing body in fetchExchangeRates: %v", cerr)
+		}
+	}()
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("Currency API returned %d", resp.StatusCode)

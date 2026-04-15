@@ -29,7 +29,7 @@ type Coordinates struct {
 	Longitude float64 `json:"longitude"`
 }
 
-type RestCountry struct {
+type CountryData struct {
 	Name struct {
 		Common string `json:"common"`
 	} `json:"name"`

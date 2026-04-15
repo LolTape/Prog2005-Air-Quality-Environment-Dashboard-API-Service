@@ -65,7 +65,122 @@ func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 
 
 
+// buildDashboard populates a DashboardResponse from a Registration and live external data.
+func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, error) {
+	// Fetch basic country data (needed for coordinates, capital, population, area, currencies)
+	countryData, err := fetchCountryData(reg.IsoCode)
+	if err != nil {
+		log.Printf("warning: could not fetch country data for %s: %v", reg.IsoCode, err)
+		// Continue with partial data
+	}
 
+
+	resp := &structs.DashboardResponse{
+		Country:       reg.Country,
+		ISOCode:       reg.IsoCode,
+		LastRetrieval: time.Now().Format("20060102 15:04"),
+		Features:      structs.DashboardFeatures{},
+	}
+
+	// Helper to safely dereference country data fields
+	var lat, lng float64
+	var capital string
+	var population int64
+	var area float64
+	var baseCurrency string
+	if countryData != nil {
+		lat = countryData.LatLng[0]
+		lng = countryData.LatLng[1]
+		if len(countryData.Capital) > 0 {
+			capital = countryData.Capital[0]
+		}
+		population = countryData.Population
+		area = countryData.Area
+		// Extract first currency code as base currency
+		for code := range countryData.Currencies {
+			baseCurrency = code
+			break
+		}
+	}
+
+	// 1. Capital
+	if reg.Features.Capital {
+		if capital != "" {
+			resp.Features.Capital = &capital
+		}
+	}
+
+	// 2. Coordinates
+	if reg.Features.Coordinates && countryData != nil && len(countryData.LatLng) == 2 {
+		resp.Features.Coordinates = &structs.Coordinates{
+			Latitude:  lat,
+			Longitude: lng,
+		}
+	}
+
+	// 3. Population
+	if reg.Features.Population && population > 0 {
+		resp.Features.Population = &population
+	}
+
+	// 4. Area
+	if reg.Features.Area && area > 0 {
+		resp.Features.Area = &area
+	}
+
+	// 5. Temperature & Precipitation (from Open-Meteo)
+	if reg.Features.Temperature || reg.Features.Precipitation {
+		if countryData != nil && len(countryData.LatLng) == 2 {
+			weather, err := fetchWeather(lat, lng)
+			if err == nil {
+				if reg.Features.Temperature && weather.TemperatureMean != nil {
+					resp.Features.Temperature = weather.TemperatureMean
+				}
+				if reg.Features.Precipitation && weather.PrecipitationMean != nil {
+					resp.Features.Precipitation = weather.PrecipitationMean
+				}
+			} else {
+				log.Printf("warning: weather fetch failed for %s: %v", reg.IsoCode, err)
+			}
+		}
+	}
+
+	// 6. Air Quality (from OpenAQ)
+	if reg.Features.AirQuality && countryData != nil && len(countryData.LatLng) == 2 {
+		aq, err := fetchAirQuality(lat, lng)
+		if err == nil {
+			resp.Features.AirQuality = aq
+		} else {
+			log.Printf("warning: air quality fetch failed for %s: %v", reg.IsoCode, err)
+			// Return unknown values as per spec
+			resp.Features.AirQuality = &structs.AirQualityData{
+				PM25:  -1,
+				PM10:  -1,
+				Level: "unknown",
+			}
+		}
+	}
+
+	// 7. Target Currencies (exchange rates)
+	if len(reg.Features.TargetCurrencies) > 0 && baseCurrency != "" {
+		rates, err := fetchExchangeRates(baseCurrency)
+		if err == nil {
+			filtered := make(map[string]float64)
+			for _, target := range reg.Features.TargetCurrencies {
+				if rate, ok := rates[target]; ok {
+					filtered[target] = rate
+				}
+			}
+			if len(filtered) > 0 {
+				resp.Features.TargetCurrencies = filtered
+			}
+		} else {
+			log.Printf("warning: exchange rates fetch failed for base %s: %v", baseCurrency, err)
+		}
+	}
+
+	return resp, nil
+}
 
 
 

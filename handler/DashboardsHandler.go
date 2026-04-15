@@ -41,14 +41,14 @@ func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 
 	id = strings.ToLower(id)
 
-	// Get registration from Firebase
+	// Gets registration from Firebase
 	reg, err := handler.GetRegistration(id)
 	if err != nil {
 		http.Error(w, fmt.Sprintf(`{"error":"configuration not found: %s"}`, err.Error()), http.StatusNotFound)
 		return
 	}
 
-	// Build dashboard response and return even if fail halfway
+	// Builds dashboard response and returns even if it fails halfway
 	dashboard, err := buildDashboard(reg)
 	if err != nil {
 		log.Println("failed to build dashboard: ", err)
@@ -56,7 +56,7 @@ func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 
 
 
-	// Send response
+	// Sends response
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(dashboard)
@@ -65,13 +65,13 @@ func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 
 
 
-// buildDashboard populates a DashboardResponse from a Registration and live external data.
+// buildDashboard fills a DashboardResponse from a Registration and live external data.
 func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, error) {
 	// Fetch basic country data (needed for coordinates, capital, population, area, currencies)
 	countryData, err := fetchCountryData(reg.IsoCode)
 	if err != nil {
 		log.Printf("warning: could not fetch country data for %s: %v", reg.IsoCode, err)
-		// Continue with partial data
+		// Continues with partial data
 	}
 
 
@@ -96,21 +96,21 @@ func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, erro
 		}
 		population = countryData.Population
 		area = countryData.Area
-		// Extract first currency code as base currency
+		// Extracts first currency code as base currency
 		for code := range countryData.Currencies {
 			baseCurrency = code
 			break
 		}
 	}
 
-	// 1. Capital
+	// Capital
 	if reg.Features.Capital {
 		if capital != "" {
 			resp.Features.Capital = &capital
 		}
 	}
 
-	// 2. Coordinates
+	// Coordinates
 	if reg.Features.Coordinates && countryData != nil && len(countryData.LatLng) == 2 {
 		resp.Features.Coordinates = &structs.Coordinates{
 			Latitude:  lat,
@@ -118,17 +118,17 @@ func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, erro
 		}
 	}
 
-	// 3. Population
+	// Population
 	if reg.Features.Population && population > 0 {
 		resp.Features.Population = &population
 	}
 
-	// 4. Area
+	// Area
 	if reg.Features.Area && area > 0 {
 		resp.Features.Area = &area
 	}
 
-	// 5. Temperature & Precipitation (from Open-Meteo)
+	// Temperature & Precipitation (from Open-Meteo)
 	if reg.Features.Temperature || reg.Features.Precipitation {
 		if countryData != nil && len(countryData.LatLng) == 2 {
 			weather, err := fetchWeather(lat, lng)
@@ -145,7 +145,7 @@ func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, erro
 		}
 	}
 
-	// 6. Air Quality (from OpenAQ)
+	// Air Quality (from OpenAQ)
 	if reg.Features.AirQuality && countryData != nil && len(countryData.LatLng) == 2 {
 		aq, err := fetchAirQuality(lat, lng)
 		if err == nil {
@@ -161,7 +161,7 @@ func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, erro
 		}
 	}
 
-	// 7. Target Currencies (exchange rates)
+	// Target Currencies (exchange rates)
 	if len(reg.Features.TargetCurrencies) > 0 && baseCurrency != "" {
 		rates, err := fetchExchangeRates(baseCurrency)
 		if err == nil {
@@ -186,7 +186,61 @@ func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, erro
 
 
 
+// fetchCountryData retrieves country information from REST Countries API.
+func fetchCountryData(isoCode string) (*structs.CountryData, error) {
+	url := fmt.Sprintf("http://129.241.150.113:8080/v3.1/alpha/%s?fields=name,cca2,capital,latlng,population,area,currencies", isoCode)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
 
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("REST Countries returned %d", resp.StatusCode)
+	}
+
+	var raw struct {
+		Name struct {
+			Common string `json:"common"`
+		} `json:"name"`
+		CCA2       string                 `json:"cca2"`
+		Capital    []string               `json:"capital"`
+		LatLng     []float64              `json:"latlng"`
+		Population int64                  `json:"population"`
+		Area       float64                `json:"area"`
+		Currencies map[string]struct {
+			Currency string
+		} `json:"currencies"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
+		return nil, err
+	}
+
+	// extract currency codes from only keys
+	currencies := make(map[string]struct{})
+	for k := range raw.Currencies {
+		currencies[k] = struct{}{}
+	}
+
+
+	return &structs.CountryData{
+		Name:       raw.Name,
+		CCA2:       raw.CCA2,
+		Capital:    raw.Capital,
+		LatLng:     raw.LatLng,
+		Population: raw.Population,
+		Area:       raw.Area,
+		Currencies: currencies,
+	}, nil
+}
 
 
 

@@ -41,15 +41,12 @@ type CountryData struct {
 	Currencies map[string]struct{} `json:"currencies"` // only need keys
 }
 
-type RestCountryResponse []RestCountry
+type RestCountryResponse []CountryData
 
-// OpenMeteoResponse for daily forecast
-type OpenMeteoResponse struct {
-	Daily struct {
-		Time             []string  `json:"time"`
-		TemperatureMean  []float64 `json:"temperature_2m_mean"`
-		PrecipitationSum []float64 `json:"precipitation_sum"`
-	} `json:"daily"`
+// WeatherData for
+type WeatherData struct {
+	TemperatureMean   *float64
+	PrecipitationMean *float64
 }
 
 // OpenAQLocationResponse for nearby stations

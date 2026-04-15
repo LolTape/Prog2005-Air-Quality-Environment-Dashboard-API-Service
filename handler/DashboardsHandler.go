@@ -42,7 +42,7 @@ func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 	id = strings.ToLower(id)
 
 	// Gets registration from Firebase
-	reg, err := handler.GetRegistration(id)
+	reg, err := GetRegistration(id)
 	if err != nil {
 		http.Error(w, fmt.Sprintf(`{"error":"configuration not found: %s"}`, err.Error()), http.StatusNotFound)
 		return
@@ -184,8 +184,6 @@ func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, erro
 
 
 
-
-
 // fetchCountryData retrieves country information from REST Countries API.
 func fetchCountryData(isoCode string) (*structs.CountryData, error) {
 	url := fmt.Sprintf("http://129.241.150.113:8080/v3.1/alpha/%s?fields=name,cca2,capital,latlng,population,area,currencies", isoCode)
@@ -241,6 +239,60 @@ func fetchCountryData(isoCode string) (*structs.CountryData, error) {
 		Currencies: currencies,
 	}, nil
 }
+
+// fetchWeather retrieves 7‑day forecast from Open‑Meteo.
+func fetchWeather(lat, lng float64) (*structs.WeatherData, error) {
+	url := fmt.Sprintf("https://api.open-meteo.com/v1/forecast?latitude=%f&longitude=%f&daily=temperature_2m_mean,precipitation_sum&timezone=auto", lat, lng)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("Open-Meteo returned %d", resp.StatusCode)
+	}
+
+	var raw struct {
+		Daily struct {
+			TemperatureMean []float64 `json:"temperature_2m_mean"`
+			PrecipitationSum []float64 `json:"precipitation_sum"`
+		} `json:"daily"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
+		return nil, err
+	}
+
+	weather := &structs.WeatherData{}
+	if len(raw.Daily.TemperatureMean) > 0 {
+		sum := 0.0
+		for _, t := range raw.Daily.TemperatureMean {
+			sum += t
+		}
+		mean := sum / float64(len(raw.Daily.TemperatureMean))
+		weather.TemperatureMean = &mean
+	}
+	if len(raw.Daily.PrecipitationSum) > 0 {
+		sum := 0.0
+		for _, p := range raw.Daily.PrecipitationSum {
+			sum += p
+		}
+		mean := sum / float64(len(raw.Daily.PrecipitationSum))
+		weather.PrecipitationMean = &mean
+	}
+	return weather, nil
+}
+
+
+
 
 
 

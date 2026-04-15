@@ -4,6 +4,7 @@ import (
 	"assignment2/database"
 	"assignment2/structs"
 	"assignment2/utils"
+	webhook "assignment2/webhooks"
 	"context"
 	"encoding/json"
 	"log"
@@ -60,6 +61,8 @@ func NewRegistration(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(response)
+
+	go webhook.TriggerLifecycle("REGISTER", reg.Country)
 }
 
 func DeleteRegistration(w http.ResponseWriter, r *http.Request) {
@@ -78,11 +81,14 @@ func DeleteRegistration(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Optional: check if it exists first (better error handling)
-	_, err = client.Collection(Collection).Doc(id).Get(r.Context())
+	docSnap, err := client.Collection(Collection).Doc(id).Get(r.Context())
 	if err != nil {
 		http.Error(w, "registration not found", http.StatusNotFound)
 		return
 	}
+
+	var existing structs.Registration
+	docSnap.DataTo(&existing)
 
 	// Delete document
 	_, err = client.Collection(Collection).Doc(id).Delete(r.Context())
@@ -95,6 +101,8 @@ func DeleteRegistration(w http.ResponseWriter, r *http.Request) {
 
 	// 200 OK with empty body (as required)
 	w.WriteHeader(http.StatusOK)
+
+	go webhook.TriggerLifecycle("DELETE", existing.Country)
 }
 
 func PatchRegistration(w http.ResponseWriter, r *http.Request) {
@@ -164,6 +172,8 @@ func PatchRegistration(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusOK)
+
+	go webhook.TriggerLifecycle("CHANGE", existing.Country)
 }
 
 func GetRegistration(ctx context.Context, id string) (structs.Registration, error) {

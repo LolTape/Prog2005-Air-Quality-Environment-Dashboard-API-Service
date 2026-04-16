@@ -23,8 +23,6 @@ func main() {
 	// Set up and attach handler endpoints to router
 	router.HandleFunc(handler.DEFAULT_PATH, handler.EmptyHandler)
 	router.HandleFunc(handler.STATUS_PATH, handler.StatusHandler)
-	router.HandleFunc(handler.INFO_PATH, handler.InfoHandler)
-	router.HandleFunc(handler.EXCHANGE_PATH, handler.ExchangeHandler)
 	router.HandleFunc(handler.DASHBOARDS_PATH, handler.DashboardHandler)
 	router.HandleFunc(handler.NOTIFICATIONS_PATH, handler.NotificationsHandler)
 	router.HandleFunc(handler.REGISTRATION_PATH, handler.RegistrationsHandler)

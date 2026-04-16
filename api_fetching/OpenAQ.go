@@ -1,0 +1,126 @@
+package api_fetching
+
+import (
+	"assignment2/structs"
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"time"
+)
+
+// FetchAirQuality retrieves PM2,5 and PM10 from nearest stations within 25km.
+func FetchAirQuality(lat, lng float64) (*structs.AirQualityData, error) {
+	// Find stations within 25km
+	locationURL := fmt.Sprintf("https://api.openaq.org/v3/locations?coordinates=%f,%f&radius=%d&limit=%d&page=%d", lat, lng, openAQ_Radius_Meters, openAQ_location_limit, openAQ_latest_rows_limit)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, locationURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("X-API-Key", os.Getenv("OPENAQ_API_KEY"))
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if cerr := resp.Body.Close(); cerr != nil {
+			log.Printf("error closing body (locations) in fetchAirQuality: %v", cerr)
+		}
+	}()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("OpenAQ locations returned %d", resp.StatusCode)
+	}
+	var locResp struct {
+		Results []struct {
+			ID int `json:"id"`
+		} `json:"results"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&locResp); err != nil {
+		return nil, err
+	}
+	if len(locResp.Results) == 0 {
+		return nil, fmt.Errorf("no stations within 25km")
+	}
+
+	//Gets latest measurements from the first station
+	stationID := locResp.Results[0].ID
+	latestURL := fmt.Sprintf("https://api.openaq.org/v3/locations/%d", stationID)
+	req2, err := http.NewRequestWithContext(ctx, http.MethodGet, latestURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	req2.Header.Set("X-API-Key", os.Getenv("OPENAQ_API_KEY"))
+	resp2, err := client.Do(req2)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if cerr := resp2.Body.Close(); cerr != nil {
+			log.Printf("error closing body (latest) in fetchAirQuality: %v", cerr)
+		}
+	}()
+
+	if resp2.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("OpenAQ latest returned %d", resp2.StatusCode)
+	}
+	var latestResp struct {
+		Results []struct {
+			Measurements []struct {
+				Parameter string  `json:"parameter"`
+				Value     float64 `json:"value"`
+			} `json:"measurements"`
+		} `json:"results"`
+	}
+	if err := json.NewDecoder(resp2.Body).Decode(&latestResp); err != nil {
+		return nil, err
+	}
+	if len(latestResp.Results) == 0 {
+		return nil, fmt.Errorf("no measurements at station")
+	}
+
+	var pm25, pm10 float64
+	pm25Set, pm10Set := false, false
+	for _, m := range latestResp.Results[0].Measurements {
+		switch m.Parameter {
+		case "pm25":
+			pm25 = m.Value
+			pm25Set = true
+		case "pm10":
+			pm10 = m.Value
+			pm10Set = true
+		}
+	}
+	if !pm25Set && !pm10Set {
+		return nil, fmt.Errorf("no pm25 or pm10 data")
+	}
+	// Determines level based on EPA AQI for PM2.5
+	level := "Good"
+	if pm25 > 35.4 {
+		level = "Moderate"
+	}
+	if pm25 > 55.4 {
+		level = "Unhealthy for Sensitive Groups"
+	}
+	if pm25 > 150.4 {
+		level = "Unhealthy"
+	}
+	if pm25 > 250.4 {
+		level = "Very Unhealthy"
+	}
+	if pm25 > 350.4 {
+		level = "Hazardous"
+	}
+
+	return &structs.AirQualityData{
+		PM25:  pm25,
+		PM10:  pm10,
+		Level: level,
+	}, nil
+}

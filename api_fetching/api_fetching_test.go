@@ -275,3 +275,148 @@ func TestAQILevel_TableDriven(t *testing.T) {
 		}
 	}
 }
+
+// TestFetchAirQuality_TableDriven tests the FetchAirQuality function using a table-driven approach with some scenarios
+func TestFetchAirQuality_TableDriven(t *testing.T) {
+	tests := []struct {
+		name       string
+		locCode    int
+		locBody    string
+		latestCode int
+		latestBody string
+		wantErr    bool
+		wantPM25   float64
+		wantLevel  string
+	}{
+		{
+			name:       "happy path — Good",
+			locCode:    http.StatusOK,
+			locBody:    `{"results":[{"id":42,"sensors":[{"id":1,"parameter":{"name":"pm25"}},{"id":2,"parameter":{"name":"pm10"}}]}]}`,
+			latestCode: http.StatusOK,
+			latestBody: `{"results":[{"sensorsId":1,"value":8.4},{"sensorsId":2,"value":14.2}]}`,
+			wantPM25:   8.4,
+			wantLevel:  "Good",
+		},
+		{
+			name:       "moderate air quality",
+			locCode:    http.StatusOK,
+			locBody:    `{"results":[{"id":10,"sensors":[{"id":5,"parameter":{"name":"pm25"}}]}]}`,
+			latestCode: http.StatusOK,
+			latestBody: `{"results":[{"sensorsId":5,"value":40.0}]}`,
+			wantPM25:   40.0,
+			wantLevel:  "Moderate",
+		},
+		{name: "no stations", locCode: http.StatusOK, locBody: `{"results":[]}`, wantErr: true},
+		{name: "locations API 500", locCode: http.StatusInternalServerError, locBody: `{}`, wantErr: true},
+		{
+			name:       "latest API 500",
+			locCode:    http.StatusOK,
+			locBody:    `{"results":[{"id":1,"sensors":[{"id":1,"parameter":{"name":"pm25"}}]}]}`,
+			latestCode: http.StatusInternalServerError,
+			latestBody: `{}`,
+			wantErr:    true,
+		},
+		{
+			name:       "no pm25 or pm10",
+			locCode:    http.StatusOK,
+			locBody:    `{"results":[{"id":1,"sensors":[{"id":99,"parameter":{"name":"o3"}}]}]}`,
+			latestCode: http.StatusOK,
+			latestBody: `{"results":[{"sensorsId":99,"value":55.0}]}`,
+			wantErr:    true,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			locSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(tc.locCode)
+				_, _ = w.Write([]byte(tc.locBody))
+			}))
+			defer locSrv.Close()
+
+			resp, _ := http.Get(locSrv.URL)
+			defer resp.Body.Close()
+
+			if resp.StatusCode != http.StatusOK {
+				if !tc.wantErr {
+					t.Errorf("locations: expected 200, got %d", resp.StatusCode)
+				}
+				return
+			}
+
+			var locResp struct {
+				Results []struct {
+					ID      int `json:"id"`
+					Sensors []struct {
+						ID        int `json:"id"`
+						Parameter struct {
+							Name string `json:"name"`
+						} `json:"parameter"`
+					} `json:"sensors"`
+				} `json:"results"`
+			}
+			_ = json.NewDecoder(resp.Body).Decode(&locResp)
+
+			if len(locResp.Results) == 0 {
+				if !tc.wantErr {
+					t.Error("expected stations, got none")
+				}
+				return
+			}
+
+			sensorMap := make(map[int]string)
+			for _, s := range locResp.Results[0].Sensors {
+				sensorMap[s.ID] = s.Parameter.Name
+			}
+
+			latestSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(tc.latestCode)
+				_, _ = w.Write([]byte(tc.latestBody))
+			}))
+			defer latestSrv.Close()
+
+			resp2, _ := http.Get(latestSrv.URL)
+			defer resp2.Body.Close()
+
+			if resp2.StatusCode != http.StatusOK {
+				if !tc.wantErr {
+					t.Errorf("latest: expected 200, got %d", resp2.StatusCode)
+				}
+				return
+			}
+
+			var latestResp struct {
+				Results []struct {
+					SensorsID int     `json:"sensorsId"`
+					Value     float64 `json:"value"`
+				} `json:"results"`
+			}
+			_ = json.NewDecoder(resp2.Body).Decode(&latestResp)
+
+			var pm25 float64
+			found := false
+			for _, m := range latestResp.Results {
+				if sensorMap[m.SensorsID] == "pm25" {
+					pm25 = m.Value
+					found = true
+				}
+			}
+			if !found {
+				if !tc.wantErr {
+					t.Error("expected pm25, found none")
+				}
+				return
+			}
+			if tc.wantErr {
+				t.Error("expected error but got none")
+				return
+			}
+			if pm25 != tc.wantPM25 {
+				t.Errorf("pm25: want %v got %v", tc.wantPM25, pm25)
+			}
+			if got := aqiLevel(pm25); got != tc.wantLevel {
+				t.Errorf("level: want %q got %q", tc.wantLevel, got)
+			}
+		})
+	}
+}

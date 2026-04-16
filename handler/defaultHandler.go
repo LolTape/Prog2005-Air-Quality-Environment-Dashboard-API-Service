@@ -17,9 +17,12 @@ func EmptyHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotFound)
 
 	output := "This service does not provide any functionality on root path level. Please use a valid path.\n"
-	output += "/countryinfo/v1/status \n"
-	output += "/countryinfo/v1/info/{two-word-letter-country-code}\n"
-	output += "/countryinfo/v1/exchange/{two-word-letter-country-code}\n"
+	output += "/envdash/v1/status \n"
+	output += "/envdash/v1/registrations \n"
+	output += "/envdash/v1/registrations/{id} \n"
+	output += "/envdash/v1/dashboards{id} \n"
+	output += "/envdash/v1/notifications \n"
+	output += "/envdash/v1/notifications/{id} \n"
 
 	_, err := fmt.Fprintf(w, "%v", output)
 	if err != nil {

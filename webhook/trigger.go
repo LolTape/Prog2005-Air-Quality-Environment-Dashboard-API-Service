@@ -12,28 +12,6 @@ import (
 	"google.golang.org/api/iterator"
 )
 
-type LifecyclePayload struct {
-	ID      string `json:"id"`
-	Country string `json:"country"`
-	Event   string `json:"event"`
-	Time    string `json:"time"`
-}
-
-type ThresholdDetails struct {
-	Field         string  `json:"field"`
-	Operator      string  `json:"operator"`
-	Threshold     float64 `json:"threshold"`
-	MeasuredValue float64 `json:"measuredValue"`
-}
-
-type ThresholdPayload struct {
-	ID      string           `json:"id"`
-	Country string           `json:"country"`
-	Event   string           `json:"event"`
-	Time    string           `json:"time"`
-	Details ThresholdDetails `json:"details"`
-}
-
 func now() string {
 	return time.Now().UTC().Format("20060102 15:04")
 }
@@ -93,7 +71,7 @@ func TriggerLifecycle(event, country string) {
 		return
 	}
 	for _, reg := range regs {
-		payload := LifecyclePayload{
+		payload := structs.LifecyclePayload{
 			ID:      reg.ID,
 			Country: country,
 			Event:   event,
@@ -118,12 +96,12 @@ func TriggerThreshold(country, field string, measuredValue float64) {
 		if !crossesThreshold(reg.Threshold.Operator, measuredValue, reg.Threshold.Value) {
 			continue
 		}
-		payload := ThresholdPayload{
+		payload := structs.ThresholdPayload{
 			ID:      reg.ID,
 			Country: country,
 			Event:   "THRESHOLD",
 			Time:    now(),
-			Details: ThresholdDetails{
+			Details: structs.ThresholdDetails{
 				Field:         field,
 				Operator:      reg.Threshold.Operator,
 				Threshold:     reg.Threshold.Value,

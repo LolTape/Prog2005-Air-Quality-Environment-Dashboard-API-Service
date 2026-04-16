@@ -1,6 +1,7 @@
 package api_fetching
 
 import (
+	"assignment2/cache"
 	"assignment2/structs"
 	"context"
 	"encoding/json"
@@ -17,6 +18,23 @@ func FetchWeather(lat, lng float64) (*structs.WeatherData, error) {
 	url := fmt.Sprintf("https://api.open-meteo.com/v1/forecast?latitude=%f&longitude=%f&daily=temperature_2m_mean,precipitation_sum&timezone=auto", lat, lng)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+
+	key := "loc_meto_" + fmt.Sprintf("%.2f", lat) + "_" + fmt.Sprintf("%.2f", lng)
+	data, cacheHit, err := cache.GetCache[*structs.WeatherData](ctx, key)
+	if cacheHit {
+		var cached structs.WeatherData
+
+		b, err := json.Marshal(data)
+		if err != nil {
+			return nil, err
+		}
+
+		if err := json.Unmarshal(b, &cached); err != nil {
+			return nil, err
+		}
+
+		return &cached, nil
+	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
@@ -63,5 +81,10 @@ func FetchWeather(lat, lng float64) (*structs.WeatherData, error) {
 		mean := sum / float64(len(raw.Daily.PrecipitationSum))
 		weather.PrecipitationMean = &mean
 	}
+
+	if err := cache.SetCache(ctx, key, weather, 10*time.Minute); err != nil {
+		log.Println("Failed to cache data:", err)
+	}
+
 	return weather, nil
 }

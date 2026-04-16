@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"assignment2/internal"
 	"assignment2/structs"
 	"context"
 	"encoding/json"
@@ -33,7 +34,7 @@ func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 	id = strings.ToLower(id)
 
 	// Gets registration from Firebase
-	reg, err := GetRegistration(r.Context(), id)
+	reg, err := internal.GetRegistration(r.Context(), id)
 	if err != nil {
 		http.Error(w, fmt.Sprintf(`{"error":"configuration not found: %s"}`, err.Error()), http.StatusNotFound)
 		return

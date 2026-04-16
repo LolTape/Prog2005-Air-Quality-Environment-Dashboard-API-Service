@@ -1,6 +1,8 @@
 package api_fetching
 
 import (
+	"assignment2/database"
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -46,4 +48,13 @@ func skipIfNoFirebase(t *testing.T) {
 	if os.Getenv("PROJECT_ID") == "" {
 		t.Skip("set PROJECT_ID and GOOGLE_APPLICATION_CREDENTIALS to run Firebase tests")
 	}
+}
+
+func clearCache(t *testing.T, key string) {
+	t.Helper()
+	client, err := database.GetFirebaseClient()
+	if err != nil {
+		t.Fatalf("firebase client: %v", err)
+	}
+	_, _ = client.Collection("cache").Doc(key).Delete(context.Background())
 }

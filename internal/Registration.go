@@ -4,7 +4,7 @@ import (
 	"assignment2/database"
 	"assignment2/structs"
 	"assignment2/utils"
-	webhook "assignment2/webhooks"
+	"assignment2/webhook"
 	"context"
 	"encoding/json"
 	"log"
@@ -62,7 +62,7 @@ func NewRegistration(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(response)
 
-	go webhook.TriggerLifecycle("REGISTER", reg.Country)
+	go webhook.TriggerLifecycle("REGISTER", reg.IsoCode)
 }
 
 func DeleteRegistration(w http.ResponseWriter, r *http.Request) {
@@ -102,7 +102,7 @@ func DeleteRegistration(w http.ResponseWriter, r *http.Request) {
 	// 200 OK with empty body (as required)
 	w.WriteHeader(http.StatusOK)
 
-	go webhook.TriggerLifecycle("DELETE", existing.Country)
+	go webhook.TriggerLifecycle("DELETE", existing.IsoCode)
 }
 
 func PatchRegistration(w http.ResponseWriter, r *http.Request) {
@@ -173,7 +173,7 @@ func PatchRegistration(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 
-	go webhook.TriggerLifecycle("CHANGE", existing.Country)
+	go webhook.TriggerLifecycle("CHANGE", existing.IsoCode)
 }
 
 func GetRegistration(ctx context.Context, id string) (structs.Registration, error) {

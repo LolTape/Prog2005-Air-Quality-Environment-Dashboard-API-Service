@@ -10,6 +10,8 @@ import (
 	"time"
 )
 
+var OpenMeteoHTTPClient = &http.Client{Timeout: 10 * time.Second}
+
 // FetchWeather retrieves 7‑day forecast from Open‑Meteo.
 func FetchWeather(lat, lng float64) (*structs.WeatherData, error) {
 	url := fmt.Sprintf("https://api.open-meteo.com/v1/forecast?latitude=%f&longitude=%f&daily=temperature_2m_mean,precipitation_sum&timezone=auto", lat, lng)
@@ -20,8 +22,7 @@ func FetchWeather(lat, lng float64) (*structs.WeatherData, error) {
 	if err != nil {
 		return nil, err
 	}
-	client := &http.Client{}
-	resp, err := client.Do(req)
+	resp, err := OpenMeteoHTTPClient.Do(req)
 	if err != nil {
 		return nil, err
 	}

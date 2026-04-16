@@ -1,26 +1,22 @@
 package api_fetching
 
 import (
-	"cloud.google.com/go/firestore"
-	"context"
-	"encoding/json"
-	"google.golang.org/api/option"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"testing"
+	"strings"
 )
 
-func newFirestoreClient(t *testing.T) *firestore.Client {
-	ctx := context.Background()
-	projectID := os.Getenv("PROJECT_ID") // <-- changed from FIRESTORE_PROJECT_ID
-	if projectID == "" {
-		t.Fatal("PROJECT_ID environment variable not set")
-	}
-	client, err := firestore.NewClient(ctx, projectID)
-	if err != nil {
-		t.Fatalf("failed to create Firestore client: %v", err)
-	}
-	t.Cleanup(func() { client.Close() })
-	return client
+type stubTransport struct {
+	target string
+}
+
+func (t *stubTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	req2 := req.Clone(req.Context())
+	req2.URL.Scheme = "http"
+	req2.URL.Host = strings.TrimPrefix(t.target, "http://")
+	return http.DefaultTransport.RoundTrip(req2)
+}
+
+func stubClient(srv *httptest.Server) *http.Client {
+	return &http.Client{Transport: &stubTransport{target: srv.URL}}
 }

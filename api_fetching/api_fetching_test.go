@@ -63,6 +63,7 @@ func clearCache(t *testing.T, key string) {
 
 // CountryData tests
 
+// TestFetchCountryData_TableDriven tests the FetchCountryData function with a table-driven approach.
 func TestFetchCountryData_TableDriven(t *testing.T) {
 	tests := []struct {
 		name         string
@@ -125,5 +126,40 @@ func TestFetchCountryData_TableDriven(t *testing.T) {
 				t.Errorf("expected currency %q", tc.wantCurrency)
 			}
 		})
+	}
+}
+
+// TestFetchCountryData_FirebaseCache tests the FetchCountryData function with a Firebase cache.
+func TestFetchCountryData_FirebaseCache(t *testing.T) {
+	skipIfNoFirebase(t)
+
+	callCount := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		callCount++
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"name":{"common":"Norway"},"cca2":"NO","capital":["Oslo"],"latlng":[62,10],"population":5379475,"area":323802,"currencies":{"NOK":{}}}`))
+	}))
+	defer srv.Close()
+	api_fetching.RestCountriesHTTPClient = stubClient(srv)
+
+	clearCache(t, "country_NO")
+
+	r1, err := api_fetching.FetchCountryData("NO")
+	if err != nil {
+		t.Fatalf("first call: %v", err)
+	}
+	if r1.CCA2 != "NO" {
+		t.Errorf("cca2: want NO got %q", r1.CCA2)
+	}
+
+	r2, err := api_fetching.FetchCountryData("NO")
+	if err != nil {
+		t.Fatalf("second call: %v", err)
+	}
+	if r2.CCA2 != r1.CCA2 {
+		t.Errorf("cache mismatch: want %q got %q", r1.CCA2, r2.CCA2)
+	}
+	if callCount > 1 {
+		t.Errorf("stub hit %d times — second call should have been a cache hit", callCount)
 	}
 }

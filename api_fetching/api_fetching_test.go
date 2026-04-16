@@ -6,6 +6,7 @@ import (
 	"strings"
 )
 
+// Helper functions for test cases
 type stubTransport struct {
 	target string
 }
@@ -19,4 +20,21 @@ func (t *stubTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 
 func stubClient(srv *httptest.Server) *http.Client {
 	return &http.Client{Transport: &stubTransport{target: srv.URL}}
+}
+
+func aqiLevel(pm25 float64) string {
+	switch {
+	case pm25 > 350.4:
+		return "Hazardous"
+	case pm25 > 250.4:
+		return "Very Unhealthy"
+	case pm25 > 150.4:
+		return "Unhealthy"
+	case pm25 > 55.4:
+		return "Unhealthy for Sensitive Groups"
+	case pm25 > 35.4:
+		return "Moderate"
+	default:
+		return "Good"
+	}
 }

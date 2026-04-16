@@ -420,3 +420,41 @@ func TestFetchAirQuality_TableDriven(t *testing.T) {
 		})
 	}
 }
+
+func TestFetchAirQuality_FirebaseCache(t *testing.T) {
+	skipIfNoFirebase(t)
+
+	callCount := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		if strings.Contains(r.URL.Path, "latest") {
+			_, _ = w.Write([]byte(`{"results":[{"sensorsId":1,"value":8.4},{"sensorsId":2,"value":14.2}]}`))
+		} else {
+			callCount++
+			_, _ = w.Write([]byte(`{"results":[{"id":42,"sensors":[{"id":1,"parameter":{"name":"pm25"}},{"id":2,"parameter":{"name":"pm10"}}]}]}`))
+		}
+	}))
+	defer srv.Close()
+	OpenAQHTTPClient = stubClient(srv)
+
+	clearCache(t, "loc_air_qual59.91_10.75")
+
+	r1, err := FetchAirQuality(59.91, 10.75)
+	if err != nil {
+		t.Fatalf("first call: %v", err)
+	}
+	if r1.Level == "" {
+		t.Error("level must not be empty")
+	}
+
+	r2, err := FetchAirQuality(59.91, 10.75)
+	if err != nil {
+		t.Fatalf("second call: %v", err)
+	}
+	if r2.PM25 != r1.PM25 {
+		t.Errorf("cache mismatch PM25: want %v got %v", r1.PM25, r2.PM25)
+	}
+	if callCount > 1 {
+		t.Errorf("stub hit %d times — second call should have been a cache hit", callCount)
+	}
+}

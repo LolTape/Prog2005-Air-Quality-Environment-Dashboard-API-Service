@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"assignment2/api_fetching"
 	"assignment2/internal"
 	"assignment2/structs"
 	"context"
@@ -58,7 +59,7 @@ func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 // buildDashboard fills a DashboardResponse from a Registration and live external data.
 func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, error) {
 	// Fetch basic country data (needed for coordinates, capital, population, area, currencies)
-	countryData, err := fetchCountryData(reg.IsoCode)
+	countryData, err := api_fetching.FetchCountryData(reg.IsoCode)
 	if err != nil {
 		log.Printf("warning: could not fetch country data for %s: %v", reg.IsoCode, err)
 		// Continues with partial data
@@ -169,65 +170,6 @@ func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, erro
 	}
 
 	return resp, nil
-}
-
-// fetchCountryData retrieves country information from REST Countries API.
-func fetchCountryData(isoCode string) (*structs.CountryData, error) {
-	url := fmt.Sprintf("http://129.241.150.113:8080/v3.1/alpha/%s?fields=name,cca2,capital,latlng,population,area,currencies", isoCode)
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return nil, err
-	}
-	client := &http.Client{}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer func() {
-		if cerr := resp.Body.Close(); cerr != nil {
-			log.Printf("error closing body in fetchCountryData: %v", cerr)
-		}
-	}()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("REST Countries returned %d", resp.StatusCode)
-	}
-
-	var raw struct {
-		Name struct {
-			Common string `json:"common"`
-		} `json:"name"`
-		CCA2       string    `json:"cca2"`
-		Capital    []string  `json:"capital"`
-		LatLng     []float64 `json:"latlng"`
-		Population int64     `json:"population"`
-		Area       float64   `json:"area"`
-		Currencies map[string]struct {
-			Currency string
-		} `json:"currencies"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
-		return nil, err
-	}
-
-	// extract currency codes from only keys
-	currencies := make(map[string]struct{})
-	for k := range raw.Currencies {
-		currencies[k] = struct{}{}
-	}
-
-	return &structs.CountryData{
-		Name:       raw.Name,
-		CCA2:       raw.CCA2,
-		Capital:    raw.Capital,
-		LatLng:     raw.LatLng,
-		Population: raw.Population,
-		Area:       raw.Area,
-		Currencies: currencies,
-	}, nil
 }
 
 // fetchWeather retrieves 7‑day forecast from Open‑Meteo.

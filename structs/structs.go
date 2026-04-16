@@ -1,6 +1,8 @@
 package structs
 
 import (
+	"time"
+
 	"cloud.google.com/go/firestore"
 	firebase "firebase.google.com/go"
 	"firebase.google.com/go/auth"
@@ -100,4 +102,11 @@ type RegistrationPatch struct {
 	Country  *string        `json:"country"`
 	IsoCode  *string        `json:"isoCode"`
 	Features *FeaturesPatch `json:"features"`
+}
+
+type CacheEntry struct {
+	Key       string      `firestore:"key" json:"key"`
+	Data      interface{} `firestore:"data" json:"data"`
+	CreatedAt time.Time   `firestore:"createdAt" json:"createdAt"`
+	ExpiresAt time.Time   `firestore:"expiresAt" json:"expiresAt"`
 }

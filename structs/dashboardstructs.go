@@ -75,10 +75,3 @@ type OpenAQLatestResponse struct {
 type CurrencyRatesResponse struct {
 	Rates map[string]float64 `json:"rates"`
 }
-
-// CacheEntry for Firestore caching
-type CacheEntry struct {
-	Key       string `firestore:"key"`
-	Data      string `firestore:"data"`      // JSON string
-	ExpiresAt int64  `firestore:"expiresAt"` // Unix timestamp
-}

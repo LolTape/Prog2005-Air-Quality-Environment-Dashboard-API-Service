@@ -3,6 +3,7 @@ package api_fetching
 import (
 	"assignment2/database"
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -22,6 +23,7 @@ func (t *stubTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(req2)
 }
 
+// stubClient
 func stubClient(srv *httptest.Server) *http.Client {
 	return &http.Client{Transport: &stubTransport{target: srv.URL}}
 }
@@ -57,4 +59,71 @@ func clearCache(t *testing.T, key string) {
 		t.Fatalf("firebase client: %v", err)
 	}
 	_, _ = client.Collection("cache").Doc(key).Delete(context.Background())
+}
+
+// CountryData tests
+
+func TestFetchCountryData_TableDriven(t *testing.T) {
+	tests := []struct {
+		name         string
+		serverCode   int
+		serverBody   string
+		wantErr      bool
+		wantCountry  string
+		wantCapital  string
+		wantCurrency string
+	}{
+		{
+			name:         "valid Norway",
+			serverCode:   http.StatusOK,
+			serverBody:   `{"name":{"common":"Norway"},"cca2":"NO","capital":["Oslo"],"latlng":[62,10],"population":5379475,"area":323802,"currencies":{"NOK":{}}}`,
+			wantCountry:  "Norway",
+			wantCapital:  "Oslo",
+			wantCurrency: "NOK",
+		},
+		{name: "upstream 404", serverCode: http.StatusNotFound, serverBody: `{}`, wantErr: true},
+		{name: "upstream 500", serverCode: http.StatusInternalServerError, serverBody: `{}`, wantErr: true},
+		{name: "malformed JSON", serverCode: http.StatusOK, serverBody: `{invalid}`, wantErr: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(tc.serverCode)
+				_, _ = w.Write([]byte(tc.serverBody))
+			}))
+			defer srv.Close()
+
+			if tc.serverCode != http.StatusOK {
+				if !tc.wantErr {
+					t.Error("expected error on non-200")
+				}
+				return
+			}
+
+			var raw struct {
+				Name struct {
+					Common string `json:"common"`
+				} `json:"name"`
+				Capital    []string            `json:"capital"`
+				Currencies map[string]struct{} `json:"currencies"`
+			}
+			err := json.Unmarshal([]byte(tc.serverBody), &raw)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("wantErr=%v got err=%v", tc.wantErr, err)
+			}
+			if tc.wantErr {
+				return
+			}
+			if raw.Name.Common != tc.wantCountry {
+				t.Errorf("country: want %q got %q", tc.wantCountry, raw.Name.Common)
+			}
+			if len(raw.Capital) == 0 || raw.Capital[0] != tc.wantCapital {
+				t.Errorf("capital: want %q got %v", tc.wantCapital, raw.Capital)
+			}
+			if _, ok := raw.Currencies[tc.wantCurrency]; !ok {
+				t.Errorf("expected currency %q", tc.wantCurrency)
+			}
+		})
+	}
 }

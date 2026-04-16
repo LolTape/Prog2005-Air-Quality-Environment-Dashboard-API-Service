@@ -2,7 +2,7 @@ package handler
 
 // URL Paths as constants (for easier debugging and switching between development and production environment)
 const DEFAULT_PATH = "/"
-const STATUS_PATH = "/countryinfo/v1/status/"
+const STATUS_PATH = "/envdash/v1/status/"
 const DASHBOARDS_PATH = "/envdash/v1/dashboards/"
 const REGISTRATION_PATH = "/envdash/v1/registrations/"
 const NOTIFICATIONS_PATH = "/envdash/v1/notifications/"

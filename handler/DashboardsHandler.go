@@ -4,6 +4,7 @@ import (
 	"assignment2/api_fetching"
 	"assignment2/internal"
 	"assignment2/structs"
+	"assignment2/webhook"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -52,6 +53,7 @@ func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 		log.Printf("failed to encode dashboard response: %v", err)
 	}
 
+	go webhook.TriggerLifecycle("INVOKE", reg.IsoCode)
 }
 
 // buildDashboard fills a DashboardResponse from a Registration and live external data.
@@ -123,9 +125,11 @@ func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, erro
 			if err == nil {
 				if reg.Features.Temperature && weather.TemperatureMean != nil {
 					resp.Features.Temperature = weather.TemperatureMean
+					go webhook.TriggerThreshold(reg.IsoCode, "temperature", *weather.TemperatureMean)
 				}
 				if reg.Features.Precipitation && weather.PrecipitationMean != nil {
 					resp.Features.Precipitation = weather.PrecipitationMean
+					go webhook.TriggerThreshold(reg.IsoCode, "precipitation", *weather.PrecipitationMean)
 				}
 			} else {
 				log.Printf("warning: weather fetch failed for %s: %v", reg.IsoCode, err)
@@ -138,6 +142,8 @@ func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, erro
 		aq, err := api_fetching.FetchAirQuality(lat, lng)
 		if err == nil {
 			resp.Features.AirQuality = aq
+			go webhook.TriggerThreshold(reg.IsoCode, "pm25", aq.PM25)
+			go webhook.TriggerThreshold(reg.IsoCode, "pm10", aq.PM10)
 		} else {
 			log.Printf("warning: air quality fetch failed for %s: %v", reg.IsoCode, err)
 			// Return unknown values as per spec

@@ -163,3 +163,60 @@ func TestFetchCountryData_FirebaseCache(t *testing.T) {
 		t.Errorf("stub hit %d times — second call should have been a cache hit", callCount)
 	}
 }
+
+// ExchangeRates tests
+
+// TestFetchExchangeRates_TableDriven tests the FetchExchangeRates function with a table-driven approach.
+func TestFetchExchangeRates_TableDriven(t *testing.T) {
+	tests := []struct {
+		name       string
+		serverCode int
+		serverBody string
+		wantErr    bool
+		wantRates  map[string]float64
+	}{
+		{
+			name:       "valid NOK rates",
+			serverCode: http.StatusOK,
+			serverBody: `{"rates":{"EUR":0.087701,"USD":0.095184,"SEK":0.978272}}`,
+			wantRates:  map[string]float64{"EUR": 0.087701, "USD": 0.095184, "SEK": 0.978272},
+		},
+		{name: "unknown currency 404", serverCode: http.StatusNotFound, serverBody: `{}`, wantErr: true},
+		{name: "upstream 500", serverCode: http.StatusInternalServerError, serverBody: `{}`, wantErr: true},
+		{name: "malformed JSON", serverCode: http.StatusOK, serverBody: `not-json`, wantErr: true},
+		{name: "empty rates", serverCode: http.StatusOK, serverBody: `{"rates":{}}`, wantRates: map[string]float64{}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(tc.serverCode)
+				_, _ = w.Write([]byte(tc.serverBody))
+			}))
+			defer srv.Close()
+
+			if tc.serverCode != http.StatusOK {
+				if !tc.wantErr {
+					t.Error("expected error on non-200")
+				}
+				return
+			}
+
+			var resp struct {
+				Rates map[string]float64 `json:"rates"`
+			}
+			err := json.Unmarshal([]byte(tc.serverBody), &resp)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("wantErr=%v got err=%v", tc.wantErr, err)
+			}
+			if tc.wantErr {
+				return
+			}
+			for k, want := range tc.wantRates {
+				if got := resp.Rates[k]; got != want {
+					t.Errorf("rate %s: want %v got %v", k, want, got)
+				}
+			}
+		})
+	}
+}

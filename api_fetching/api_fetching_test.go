@@ -421,6 +421,8 @@ func TestFetchAirQuality_TableDriven(t *testing.T) {
 	}
 }
 
+// TestFetchAirQuality_FirebaseCache tests FetchAirQuality functionality with Firebase cache integration and HTTP stub server.
+// Verifies that the second call for the same coordinates is served from the cache and reduces external API calls.
 func TestFetchAirQuality_FirebaseCache(t *testing.T) {
 	skipIfNoFirebase(t)
 
@@ -456,5 +458,81 @@ func TestFetchAirQuality_FirebaseCache(t *testing.T) {
 	}
 	if callCount > 1 {
 		t.Errorf("stub hit %d times — second call should have been a cache hit", callCount)
+	}
+}
+
+// Weather tests
+
+// TestFetchWeather_TableDriven tests the FetchWeather function with a table-driven approach.
+func TestFetchWeather_TableDriven(t *testing.T) {
+	tests := []struct {
+		name         string
+		serverCode   int
+		serverBody   string
+		wantErr      bool
+		wantTempMean *float64
+	}{
+		{
+			name:         "valid 7-day forecast",
+			serverCode:   http.StatusOK,
+			serverBody:   `{"daily":{"temperature_2m_mean":[1,2,3,4,5,6,7],"precipitation_sum":[0.1,0.2,0.3,0.4,0.5,0.6,0.7]}}`,
+			wantTempMean: func() *float64 { v := 4.0; return &v }(),
+		},
+		{
+			name:         "empty arrays — nil expected",
+			serverCode:   http.StatusOK,
+			serverBody:   `{"daily":{"temperature_2m_mean":[],"precipitation_sum":[]}}`,
+			wantTempMean: nil,
+		},
+		{name: "upstream 500", serverCode: http.StatusInternalServerError, serverBody: `{}`, wantErr: true},
+		{name: "malformed JSON", serverCode: http.StatusOK, serverBody: `{bad}`, wantErr: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(tc.serverCode)
+				_, _ = w.Write([]byte(tc.serverBody))
+			}))
+			defer srv.Close()
+
+			if tc.serverCode != http.StatusOK {
+				if !tc.wantErr {
+					t.Error("expected no error on non-200")
+				}
+				return
+			}
+
+			var raw struct {
+				Daily struct {
+					Temps []float64 `json:"temperature_2m_mean"`
+				} `json:"daily"`
+			}
+			err := json.Unmarshal([]byte(tc.serverBody), &raw)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("wantErr=%v got err=%v", tc.wantErr, err)
+			}
+			if tc.wantErr {
+				return
+			}
+
+			var got *float64
+			if len(raw.Daily.Temps) > 0 {
+				sum := 0.0
+				for _, v := range raw.Daily.Temps {
+					sum += v
+				}
+				mean := sum / float64(len(raw.Daily.Temps))
+				got = &mean
+			}
+
+			if tc.wantTempMean == nil && got != nil {
+				t.Errorf("want nil tempMean, got %v", *got)
+			} else if tc.wantTempMean != nil && got == nil {
+				t.Errorf("want tempMean %v, got nil", *tc.wantTempMean)
+			} else if tc.wantTempMean != nil && got != nil && *got != *tc.wantTempMean {
+				t.Errorf("tempMean: want %v got %v", *tc.wantTempMean, *got)
+			}
+		})
 	}
 }

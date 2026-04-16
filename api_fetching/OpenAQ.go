@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// fetchAirQuality retrieves PM2,5 and PM10 from nearest stations within 25km.
+// FetchAirQuality retrieves PM2,5 and PM10 from nearest stations within 25km.
 func FetchAirQuality(lat, lng float64) (*structs.AirQualityData, error) {
 	// Find stations within 25km
 	locationURL := fmt.Sprintf("https://api.openaq.org/v3/locations?coordinates=%f,%f&radius=%d&limit=%d&page=%d", lat, lng, openAQ_Radius_Meters, openAQ_location_limit, openAQ_latest_rows_limit)

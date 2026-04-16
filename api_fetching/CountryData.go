@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// fetchCountryData retrieves country information from REST Countries API.
+// FetchCountryData retrieves country information from REST Countries API.
 func FetchCountryData(isoCode string) (*structs.CountryData, error) {
 	url := fmt.Sprintf("http://129.241.150.113:8080/v3.1/alpha/%s?fields=name,cca2,capital,latlng,population,area,currencies", isoCode)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// fetchWeather retrieves 7‑day forecast from Open‑Meteo.
+// FetchWeather retrieves 7‑day forecast from Open‑Meteo.
 func FetchWeather(lat, lng float64) (*structs.WeatherData, error) {
 	url := fmt.Sprintf("https://api.open-meteo.com/v1/forecast?latitude=%f&longitude=%f&daily=temperature_2m_mean,precipitation_sum&timezone=auto", lat, lng)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

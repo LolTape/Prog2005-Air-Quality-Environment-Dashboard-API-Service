@@ -140,11 +140,11 @@ func TestFetchCountryData_FirebaseCache(t *testing.T) {
 		_, _ = w.Write([]byte(`{"name":{"common":"Norway"},"cca2":"NO","capital":["Oslo"],"latlng":[62,10],"population":5379475,"area":323802,"currencies":{"NOK":{}}}`))
 	}))
 	defer srv.Close()
-	api_fetching.RestCountriesHTTPClient = stubClient(srv)
+	RestCountriesHTTPClient = stubClient(srv)
 
 	clearCache(t, "country_NO")
 
-	r1, err := api_fetching.FetchCountryData("NO")
+	r1, err := FetchCountryData("NO")
 	if err != nil {
 		t.Fatalf("first call: %v", err)
 	}
@@ -152,7 +152,7 @@ func TestFetchCountryData_FirebaseCache(t *testing.T) {
 		t.Errorf("cca2: want NO got %q", r1.CCA2)
 	}
 
-	r2, err := api_fetching.FetchCountryData("NO")
+	r2, err := FetchCountryData("NO")
 	if err != nil {
 		t.Fatalf("second call: %v", err)
 	}

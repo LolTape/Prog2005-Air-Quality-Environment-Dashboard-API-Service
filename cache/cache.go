@@ -4,7 +4,7 @@ import (
 	"assignment2/database"
 	"assignment2/structs"
 	"context"
-	"fmt"
+	"encoding/json"
 	"log"
 	"time"
 
@@ -38,29 +38,39 @@ func SetCache(ctx context.Context, key string, data interface{}, expiration time
 	return nil
 }
 
-func GetCache(ctx context.Context, key string) (interface{}, error) {
+func GetCache[T any](ctx context.Context, key string) (*T, bool, error) {
 	client, err := database.GetFirebaseClient()
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
 	doc, err := client.Collection("cache").Doc(key).Get(ctx)
 	if err != nil {
 		if status.Code(err) == codes.NotFound {
-			return nil, fmt.Errorf("cache miss")
+			return nil, false, nil
 		}
-		return nil, err
+		return nil, false, err
 	}
 
 	var ent structs.CacheEntry
 	if err := doc.DataTo(&ent); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
-	// Check expiration
 	if time.Now().After(ent.ExpiresAt) {
-		return nil, fmt.Errorf("cache expired")
+		return nil, false, nil
 	}
 
-	return ent.Data, nil
+	var result T
+	b, err := json.Marshal(ent.Data)
+	if err != nil {
+		return nil, false, err
+	}
+
+	if err := json.Unmarshal(b, &result); err != nil {
+		return nil, false, err
+	}
+
+	log.Println("Got cache:", key)
+	return &result, true, nil
 }

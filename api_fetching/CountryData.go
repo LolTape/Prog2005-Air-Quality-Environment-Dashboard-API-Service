@@ -1,6 +1,7 @@
 package api_fetching
 
 import (
+	"assignment2/cache"
 	"assignment2/structs"
 	"context"
 	"encoding/json"
@@ -17,6 +18,27 @@ func FetchCountryData(isoCode string) (*structs.CountryData, error) {
 	url := fmt.Sprintf("http://129.241.150.113:8080/v3.1/alpha/%s?fields=name,cca2,capital,latlng,population,area,currencies", isoCode)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+
+	key := ("country_" + isoCode)
+	data, cacheHit, err := cache.GetCache[structs.CountryData](ctx, key)
+	if err != nil {
+		return nil, err
+	}
+
+	if cacheHit {
+		var cached structs.CountryData
+
+		b, err := json.Marshal(data)
+		if err != nil {
+			return nil, err
+		}
+
+		if err := json.Unmarshal(b, &cached); err != nil {
+			return nil, err
+		}
+
+		return &cached, nil
+	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
@@ -59,7 +81,7 @@ func FetchCountryData(isoCode string) (*structs.CountryData, error) {
 		currencies[k] = struct{}{}
 	}
 
-	return &structs.CountryData{
+	result := &structs.CountryData{
 		Name:       raw.Name,
 		CCA2:       raw.CCA2,
 		Capital:    raw.Capital,
@@ -67,5 +89,12 @@ func FetchCountryData(isoCode string) (*structs.CountryData, error) {
 		Population: raw.Population,
 		Area:       raw.Area,
 		Currencies: currencies,
-	}, nil
+	}
+
+	// Store in cache (ignore error or log it)
+	if err := cache.SetCache(ctx, key, result, 10*time.Minute); err != nil {
+		log.Println("Failed to cache data:", err)
+	}
+
+	return result, nil
 }

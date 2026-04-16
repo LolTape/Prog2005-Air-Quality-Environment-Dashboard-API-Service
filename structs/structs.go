@@ -99,6 +99,23 @@ type WebhookRegistration struct {
 	Threshold *ThresholdConfig `json:"threshold,omitempty" firestore:"threshold,omitempty"`
 }
 
+type FeaturesPatch struct {
+	Temperature      *bool     `json:"temperature"`
+	Precipitation    *bool     `json:"precipitation"`
+	AirQuality       *bool     `json:"airQuality"`
+	Capital          *bool     `json:"capital"`
+	Coordinates      *bool     `json:"coordinates"`
+	Population       *bool     `json:"population"`
+	Area             *bool     `json:"area"`
+	TargetCurrencies *[]string `json:"targetCurrencies"`
+}
+
+type RegistrationPatch struct {
+	Country  *string        `json:"country"`
+	IsoCode  *string        `json:"isoCode"`
+	Features *FeaturesPatch `json:"features"`
+}
+
 // ApiKeyRequest represents the request body for POST /auth/
 type ApiKeyRequest struct {
 	Name  string `json:"name"`

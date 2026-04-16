@@ -1,6 +1,7 @@
 package api_fetching
 
 import (
+	"assignment2/cache"
 	"assignment2/structs"
 	"context"
 	"encoding/json"
@@ -19,6 +20,27 @@ func FetchAirQuality(lat, lng float64) (*structs.AirQualityData, error) {
 	locationURL := fmt.Sprintf("https://api.openaq.org/v3/locations?coordinates=%f,%f&radius=%d&limit=%d&page=%d", lat, lng, openAQ_Radius_Meters, openAQ_location_limit, openAQ_latest_rows_limit)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+
+	key := "loc_air_qual" + fmt.Sprintf("%.2f", lat) + "_" + fmt.Sprintf("%.2f", lng)
+	data, cacheHit, err := cache.GetCache[*structs.AirQualityData](ctx, key)
+	if err != nil {
+		return nil, err
+	}
+
+	if cacheHit {
+		var cached structs.AirQualityData
+
+		b, err := json.Marshal(data)
+		if err != nil {
+			return nil, err
+		}
+
+		if err := json.Unmarshal(b, &cached); err != nil {
+			return nil, err
+		}
+
+		return &cached, nil
+	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, locationURL, nil)
 	if err != nil {
@@ -119,9 +141,16 @@ func FetchAirQuality(lat, lng float64) (*structs.AirQualityData, error) {
 		level = "Hazardous"
 	}
 
-	return &structs.AirQualityData{
+	result := &structs.AirQualityData{
 		PM25:  pm25,
 		PM10:  pm10,
 		Level: level,
-	}, nil
+	}
+
+	// Store in cache (ignore error or log it)
+	if err := cache.SetCache(ctx, key, result, 10*time.Minute); err != nil {
+		log.Println("Failed to cache data:", err)
+	}
+
+	return result, nil
 }

@@ -36,6 +36,7 @@ func main() {
 	router.HandleFunc(handler.EXCHANGE_PATH, handler.ExchangeHandler)
 	router.HandleFunc(handler.DASHBOARDS_PATH, handler.DashboardHandler)
 	router.HandleFunc(handler.NOTIFICATIONS_PATH, handler.NotificationsHandler)
+	router.HandleFunc(handler.REGISTRATION_PATH, handler.RegistrationsHandler)
 	router.HandleFunc(handler.AUTH_PATH, handler.AuthenticationHandler)
 
 	// Wrap router with auth middleware

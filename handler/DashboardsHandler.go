@@ -28,6 +28,16 @@ func DashboardHandler(w http.ResponseWriter, r *http.Request) {
 
 func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 	fullPath := r.URL.Path
+
+	if fullPath == DASHBOARDS_PATH {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, err := fmt.Fprint(w, DashBoardsUse)
+		if err != nil {
+			log.Printf("failed to write DashBoardsUse: %v", err)
+		}
+		return
+	}
+
 	prefix := "/envdash/v1/dashboards/"
 	id := fullPath[len(prefix):]
 
@@ -36,7 +46,8 @@ func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 	// Gets registration from Firebase
 	reg, err := internal.GetRegistration(r.Context(), id)
 	if err != nil {
-		http.Error(w, fmt.Sprintf(`{"error":"configuration not found: %s"}`, err.Error()), http.StatusNotFound)
+		log.Printf("GetRegistration failed for id %s: %v", id, err)
+		http.Error(w, RegIdNotFound, http.StatusNotFound)
 		return
 	}
 

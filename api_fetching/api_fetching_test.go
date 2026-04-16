@@ -220,3 +220,35 @@ func TestFetchExchangeRates_TableDriven(t *testing.T) {
 		})
 	}
 }
+
+// TestFetchExchangeRates_FirebaseCache tests the FetchExchangeRates function with a Firebase cache.
+func TestFetchExchangeRates_FirebaseCache(t *testing.T) {
+	skipIfNoFirebase(t)
+
+	callCount := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		callCount++
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"rates":{"EUR":0.087701,"USD":0.095184}}`))
+	}))
+	defer srv.Close()
+	CurrencyHTTPClient = stubClient(srv)
+
+	clearCache(t, "exchange_NOK")
+
+	r1, err := FetchExchangeRates("NOK")
+	if err != nil {
+		t.Fatalf("first call: %v", err)
+	}
+
+	r2, err := FetchExchangeRates("NOK")
+	if err != nil {
+		t.Fatalf("second call: %v", err)
+	}
+	if r2["EUR"] != r1["EUR"] {
+		t.Errorf("cache mismatch EUR: want %v got %v", r1["EUR"], r2["EUR"])
+	}
+	if callCount > 1 {
+		t.Errorf("stub hit %d times — second call should have been a cache hit", callCount)
+	}
+}

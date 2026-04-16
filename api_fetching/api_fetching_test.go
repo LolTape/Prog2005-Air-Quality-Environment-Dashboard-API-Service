@@ -536,3 +536,38 @@ func TestFetchWeather_TableDriven(t *testing.T) {
 		})
 	}
 }
+
+// TestFetchWeather_FirebaseCache verifies FetchWeather behavior, checking Firebase cache integration and avoiding redundant API calls.
+func TestFetchWeather_FirebaseCache(t *testing.T) {
+	skipIfNoFirebase(t)
+
+	callCount := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		callCount++
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"daily":{"temperature_2m_mean":[1,2,3,4,5,6,7],"precipitation_sum":[0.1,0.2,0.3,0.4,0.5,0.6,0.7]}}`))
+	}))
+	defer srv.Close()
+	OpenMeteoHTTPClient = stubClient(srv)
+
+	clearCache(t, "loc_meto_59.91_10.75")
+
+	r1, err := FetchWeather(59.91, 10.75)
+	if err != nil {
+		t.Fatalf("first call: %v", err)
+	}
+	if r1.TemperatureMean == nil {
+		t.Fatal("expected TemperatureMean, got nil")
+	}
+
+	r2, err := FetchWeather(59.91, 10.75)
+	if err != nil {
+		t.Fatalf("second call: %v", err)
+	}
+	if *r2.TemperatureMean != *r1.TemperatureMean {
+		t.Errorf("cache mismatch: want %v got %v", *r1.TemperatureMean, *r2.TemperatureMean)
+	}
+	if callCount > 1 {
+		t.Errorf("stub hit %d times — second call should have been a cache hit", callCount)
+	}
+}

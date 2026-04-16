@@ -3,7 +3,9 @@ package api_fetching
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
+	"testing"
 )
 
 // Helper functions for test cases
@@ -36,5 +38,12 @@ func aqiLevel(pm25 float64) string {
 		return "Moderate"
 	default:
 		return "Good"
+	}
+}
+
+func skipIfNoFirebase(t *testing.T) {
+	t.Helper()
+	if os.Getenv("PROJECT_ID") == "" {
+		t.Skip("set PROJECT_ID and GOOGLE_APPLICATION_CREDENTIALS to run Firebase tests")
 	}
 }

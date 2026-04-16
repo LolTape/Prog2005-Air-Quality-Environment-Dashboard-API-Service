@@ -9,6 +9,8 @@ import (
 	"time"
 )
 
+var CurrencyHTTPClient = &http.Client{Timeout: 10 * time.Second}
+
 // FetchExchangeRates retrieves exchange rates for a given base currency.
 func FetchExchangeRates(baseCurrency string) (map[string]float64, error) {
 	url := fmt.Sprintf("http://129.241.150.113:9090/currency/%s", baseCurrency)
@@ -19,8 +21,7 @@ func FetchExchangeRates(baseCurrency string) (map[string]float64, error) {
 	if err != nil {
 		return nil, err
 	}
-	client := &http.Client{}
-	resp, err := client.Do(req)
+	resp, err := CurrencyHTTPClient.Do(req)
 	if err != nil {
 		return nil, err
 	}

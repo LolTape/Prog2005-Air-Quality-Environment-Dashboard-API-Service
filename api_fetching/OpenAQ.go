@@ -11,6 +11,8 @@ import (
 	"time"
 )
 
+var OpenAQHTTPClient = &http.Client{Timeout: 10 * time.Second}
+
 // FetchAirQuality retrieves PM2,5 and PM10 from nearest stations within 25km.
 func FetchAirQuality(lat, lng float64) (*structs.AirQualityData, error) {
 	// Find stations within 25km
@@ -23,8 +25,7 @@ func FetchAirQuality(lat, lng float64) (*structs.AirQualityData, error) {
 		return nil, err
 	}
 	req.Header.Set("X-API-Key", os.Getenv("OPENAQ_API_KEY"))
-	client := &http.Client{}
-	resp, err := client.Do(req)
+	resp, err := OpenAQHTTPClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +58,7 @@ func FetchAirQuality(lat, lng float64) (*structs.AirQualityData, error) {
 		return nil, err
 	}
 	req2.Header.Set("X-API-Key", os.Getenv("OPENAQ_API_KEY"))
-	resp2, err := client.Do(req2)
+	resp2, err := OpenAQHTTPClient.Do(req2)
 	if err != nil {
 		return nil, err
 	}

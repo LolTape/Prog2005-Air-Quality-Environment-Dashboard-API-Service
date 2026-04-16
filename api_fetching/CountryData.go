@@ -10,6 +10,8 @@ import (
 	"time"
 )
 
+var RestCountriesHTTPClient = &http.Client{Timeout: 10 * time.Second}
+
 // FetchCountryData retrieves country information from REST Countries API.
 func FetchCountryData(isoCode string) (*structs.CountryData, error) {
 	url := fmt.Sprintf("http://129.241.150.113:8080/v3.1/alpha/%s?fields=name,cca2,capital,latlng,population,area,currencies", isoCode)
@@ -20,8 +22,7 @@ func FetchCountryData(isoCode string) (*structs.CountryData, error) {
 	if err != nil {
 		return nil, err
 	}
-	client := &http.Client{}
-	resp, err := client.Do(req)
+	resp, err := RestCountriesHTTPClient.Do(req)
 	if err != nil {
 		return nil, err
 	}

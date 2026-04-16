@@ -120,7 +120,7 @@ func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, erro
 	// Temperature & Precipitation (from Open-Meteo)
 	if reg.Features.Temperature || reg.Features.Precipitation {
 		if countryData != nil && len(countryData.LatLng) == 2 {
-			weather, err := fetchWeather(lat, lng)
+			weather, err := api_fetching.FetchWeather(lat, lng)
 			if err == nil {
 				if reg.Features.Temperature && weather.TemperatureMean != nil {
 					resp.Features.Temperature = weather.TemperatureMean
@@ -169,61 +169,6 @@ func buildDashboard(reg *structs.Registration) (*structs.DashboardResponse, erro
 	}
 
 	return resp, nil
-}
-
-// fetchWeather retrieves 7‑day forecast from Open‑Meteo.
-func fetchWeather(lat, lng float64) (*structs.WeatherData, error) {
-	url := fmt.Sprintf("https://api.open-meteo.com/v1/forecast?latitude=%f&longitude=%f&daily=temperature_2m_mean,precipitation_sum&timezone=auto", lat, lng)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return nil, err
-	}
-	client := &http.Client{}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer func() {
-		if cerr := resp.Body.Close(); cerr != nil {
-			log.Printf("error closing body in fetchWeather: %v", cerr)
-		}
-	}()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("Open-Meteo returned %d", resp.StatusCode)
-	}
-
-	var raw struct {
-		Daily struct {
-			TemperatureMean  []float64 `json:"temperature_2m_mean"`
-			PrecipitationSum []float64 `json:"precipitation_sum"`
-		} `json:"daily"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
-		return nil, err
-	}
-
-	weather := &structs.WeatherData{}
-	if len(raw.Daily.TemperatureMean) > 0 {
-		sum := 0.0
-		for _, t := range raw.Daily.TemperatureMean {
-			sum += t
-		}
-		mean := sum / float64(len(raw.Daily.TemperatureMean))
-		weather.TemperatureMean = &mean
-	}
-	if len(raw.Daily.PrecipitationSum) > 0 {
-		sum := 0.0
-		for _, p := range raw.Daily.PrecipitationSum {
-			sum += p
-		}
-		mean := sum / float64(len(raw.Daily.PrecipitationSum))
-		weather.PrecipitationMean = &mean
-	}
-	return weather, nil
 }
 
 // fetchExchangeRates retrieves exchange rates for a given base currency.

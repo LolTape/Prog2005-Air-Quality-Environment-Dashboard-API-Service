@@ -252,3 +252,26 @@ func TestFetchExchangeRates_FirebaseCache(t *testing.T) {
 		t.Errorf("stub hit %d times — second call should have been a cache hit", callCount)
 	}
 }
+
+// AirQuality tests
+
+// TestAQILevel_TableDriven tests the aqiLevel function using a table-driven approach with various PM2.5 input values.
+func TestAQILevel_TableDriven(t *testing.T) {
+	tests := []struct {
+		pm25 float64
+		want string
+	}{
+		{5.0, "Good"},
+		{35.4, "Good"},
+		{36.0, "Moderate"},
+		{56.0, "Unhealthy for Sensitive Groups"},
+		{151.0, "Unhealthy"},
+		{251.0, "Very Unhealthy"},
+		{351.0, "Hazardous"},
+	}
+	for _, tc := range tests {
+		if got := aqiLevel(tc.pm25); got != tc.want {
+			t.Errorf("pm25=%.1f: want %q got %q", tc.pm25, tc.want, got)
+		}
+	}
+}

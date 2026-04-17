@@ -1,12 +1,12 @@
-# Augmented Country Information Service
+# Air Quality & Environment Dashboard Service
 
 Course: PROG2005
-Author: Christian Henriksen
-Date: 26.02.2026
+Author: Christian Henriksen, Christian Dammen, Isak Varjord
+Date: 17.04.2026
 
 
 ## Overview
-This service provides information about countries. It is implemented in Go and communicates with external APIs to fetch country and currency data.
+This is a REST web service built in Go that provides configurable environment and air quality dashboards for countries. Dashboards aggregate live data from multiple open APIs and are populated on demand. Configurations and webhook registrations are stored persistently in Firebase Firestore and survive service restarts.
 
 ## Features
 + Registration of custom country information dashboard settings
@@ -36,6 +36,22 @@ Any invalid route gives a 404 and a message to use the above endpoints.
 ---
 
 ## Authentication
+API usage:
+To use the notifications, dashboards, and registrations endpoints, you must first obtain an API key from the authentication endpoint, since these endpoints are protected. The /envdash/v1/status/ endpoint is public and does not require a key.
+
+Get an API key
+bash
+curl -X POST http://localhost:8080/envdash/v1/auth/ \
+  -H "Content-Type: application/json" \
+  -d '{"name": "test-client", "email": "test@test.com"}'
+ 
+Expected response:
+json
+{
+  "key": "sk-envdash-xxxxxxxxxxxx",
+  "createdAt": "20260416 20:18"
+}
+Use this key in the X-API-Key header for all protected endpoints.
 
 ---
 
@@ -382,18 +398,16 @@ Webhook registrations are stored in Firestore and are triggered by configuration
 ### Choices
 This section is dedicated to explain choices made and assumptions taken for the assignment.
 
-We did not use htt.statuserrors in buildDashboard function as this would write over intended output of partially finished requests. It would also not correctly explain that everything else works as intended and not show where the fault lies unless error messages of where is given with it. This could reveal inner workings of the code and also helped lead us towards this choice.
+We did not use http.statuserrors in buildDashboard function as this would write over intended output of partially finished requests. It would also not correctly explain that everything else works as intended and not show where the fault lies unless error messages of where is given with it. This could reveal inner workings of the code and also helped lead us towards this choice.
 
 In the assignment it was statet for OpenAQ v3 to query for monitoring stations within 50 km. This however goes against documention of the api which explains of a limited 25km radius search. That is why we used the documentaion instead and set the const for radius search to 25km.
 
 
 ### AI Assistance
 
-We have used ai for code generation at places we struggled to make the syntax and logic ourselves. This was done for all tests, inserts others here. Apart from that it was used for helping setting up API fetches and to wrap correct structs such as airquality mapping sensorID. Also to debug airquality which is how we found the mapping error. It was also used in dashboardhandler to help map out if statements structuring to handle all cases to avoid slip up. In general it was used for error handling too. AI code generation was used in general throughout all the code for help with syntax.
+We have used AI for code generation at places we struggled to make the syntax and logic ourselves. This was done for all tests and for certain parts of handler functions. Apart from that it was used for helping setting up API fetches and to wrap correct structs such as airquality mapping sensorID. Also to debug airquality which is how we found the mapping error. It was also used in dashboardhandler to help map out if statements structuring to handle all cases to avoid slip up. For the notifications endpoint, AI was used to better understand the logic by giving instructions on where the different parts of the functionality needed to go for the endpoint to work. In general it was used for error handling too. AI code generation was used in general throughout all the code for help with syntax.
 
-
-
- For these purposes the AI was very useful as it assisted us where we fell short. It was not very useful and needed a lot of guidance for more advanced tasks such as debugging. It was also useful for production of logging code to create these chunks of text.
+For these purposes the AI was very useful as it assisted us where we fell short. It was not very useful and needed a lot of guidance for more advanced tasks such as debugging. It was also useful for production of logging code to create these chunks of text.
 
 
 

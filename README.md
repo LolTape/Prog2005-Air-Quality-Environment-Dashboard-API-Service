@@ -403,7 +403,7 @@ In the assignment it was statet for OpenAQ v3 to query for monitoring stations w
 + Internal: Ch. Dammen
 + Webhook: Isak
 + Testing: Ch. Henriksen, Isak
-+ README: Ch. Dammen, Isak
-+ Errors:
++ README: Ch. Dammen, Isak, Ch. Henriksen
++ Errors: Ch.D Dammen, Ch. Henriksen, Isak
 
 

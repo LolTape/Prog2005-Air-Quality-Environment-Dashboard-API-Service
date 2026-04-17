@@ -70,7 +70,7 @@ Response `201 Created`:
 Response: `204 No Content`
 
 
-###For git bash commandline:
+For git bash commandline:
 
 ```bash
 curl -X POST http://localhost:8080/envdash/v1/auth/ \

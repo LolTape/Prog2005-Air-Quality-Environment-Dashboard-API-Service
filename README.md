@@ -378,6 +378,17 @@ Webhook registrations are stored in Firestore and are triggered by configuration
 }
 
 ```
+
+### Choices
+This section is dedicated to explain choices made and assumptions taken for the assignment.
+
+We did not use htt.statuserrors in buildDashboard function as this would write over intended output of partially finished requests. It would also not correctly explain that everything else works as intended and not show where the fault lies unless error messages of where is given with it. This could reveal inner workings of the code and also helped lead us towards this choice.
+
+In the assignment it was statet for OpenAQ v3 to query for monitoring stations within 50 km. This however goes against documention of the api which explains of a limited 25km radius search. That is why we used the documentaion instead and set the const for radius search to 25km.
+
+
+
+
 ---
 
 ## Contributions

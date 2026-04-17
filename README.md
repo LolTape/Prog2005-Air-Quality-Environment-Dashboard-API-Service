@@ -6,71 +6,375 @@ Date: 26.02.2026
 
 
 ## Overview
-This service provides information about countries. It is implemented in Go and communicates with external APIs to fetch country and currency data
+This service provides information about countries. It is implemented in Go and communicates with external APIs to fetch country and currency data.
 
 ## Features
-Retrieve information about a country
-Get Exchange rate for base currency to bordering countries
-Check service status
-Error Handling
++ Registration of custom country dashboards with information
+    + Country info 
+    + Weather data
+    + Air quality
+    + Currency exchange info
++ Webhooks
++ Notifications
++ Status check
+
+---
 
 ## Endpoints
-GET /countryinfo/v1/status
-GET /countryinfo/v1/info/{countryCode}
-GET /countryinfo/v1/exchange/{countryCode}
+- const STATUS_PATH = "/envdash/v1/status/"
+- const DASHBOARDS_PATH = "/envdash/v1/dashboards/"
+- const REGISTRATION_PATH = "/envdash/v1/registrations/"
+- const NOTIFICATIONS_PATH = "/envdash/v1/notifications/"
 
-Any invalid route gives a 404 and a message to use the above endpoints
+Any invalid route gives a 404 and a message to use the above endpoints.
 
-## Structure of code
-```
-assignement_1/
-├── README.md
-├── go.mod
-├── handler
-│   ├── ExchangeHandler.go
-│   ├── InfoHandler.go
-│   ├── StatusHandler.go
-│   ├── constants.go
-│   └── defaultHandler.go
-├── main.go
-├── structs
-│   └── structs.go
-└── utils
-    ├── functions.go
-    └── globals.go
-```
-
-
-## Requirements
-Go 1.25
-Internett access to external APIs
-
-## Running locally
-you can run main.go through terminal or ide as long as it is within the shared folder as the rest of the project and the project is cloned at full from github or copied.
-
+---
 
 ## Deployment
-The service is deployed at Render. The following link can be used to access it:
-https://augmented-country-information-service.onrender.com
 
+---
 
 ## Dependencies
-REST Countries API
-Endpoint: http://129.241.150.113:8080/v3.1/
-Documentation: http://129.241.150.113:8080/
+REST Countries API  
+Endpoint: http://129.241.150.113:8080/v3.1/  
+Documentation: http://129.241.150.113:8080/  
 
-Currency API
-Endpoint: http://129.241.150.113:9090/currency/
-Documentation: http://129.241.150.113:9090/
+Currency API  
+Endpoint: http://129.241.150.113:9090/currency/  
+Documentation: http://129.241.150.113:9090/  
+
+Open-Meteo  
+Documentation: https://open-meteo.com/en/features
+
+OpenAQ v3  
+Endpoint: https://api.openaq.org/v3  
+Documentation: https://docs.openaq.org/  
+
+Nominatim (OSM)  
+Documentation: https://nominatim.org/release-docs/develop/api/Overview/
+
+---
+
+# Status endpoint
+Shows the status of all external APIs, uptime, and wich version you are using.
+
+### Request
+```JSON
+Method: GET
+Path:   /envdash/v1/status/
+```
+
+### Enpoint
+Enpoint looks like this:  
+http://10.212.168.156:8080/countryinfo/v1/status/
+
+A call with all APIs up will look like this 
+```JSON
+{
+    "countries_api": 200,
+    "meteo_api": 200,
+    "openaq_api": 200,
+    "nominatim_api": 200,
+    "currency_api": 200,
+    "version": "v1",
+    "uptime": 31
+}
+```
+
+---
+
+# Registration endpoint
+The registration endpoint can get called with GET, POST, PATCH, and DELETE.
+
+## GET - specific
+### Request
+```JSON
+Method: GET
+Path:   /envdash/v1/registration?id={id here}
+```
+
+### Enpoint
+Enpoint looks like this:  
+http://10.212.168.156:8080/countryinfo/v1/registration?id=12386834275623409
+
+### Response
+```JSON
+{
+  "id": "1776275864987923600",
+  "country": "Norway",
+  "isoCode": "NO",
+  "features": {
+    "temperature": true,
+    "precipitation": true,
+    "airQuality": true,
+    "capital": true,
+    "coordinates": true,
+    "population": true,
+    "area": true,
+    "targetCurrencies": [
+      "EUR",
+      "USD",
+      "SEK"
+    ]
+  },
+  "lastChange": "20260415 19:57"
+}
+```
+
+## GET - all
+### Request
+```JSON
+Method: GET
+Path:   /envdash/v1/registration
+```
+
+### Enpoint
+Enpoint looks like this:  
+http://10.212.168.156:8080/countryinfo/v1/registration
+
+### Response
+A call with all APIs up will look like this
+```JSON
+[
+  {
+    "id": "1776275864987923600",
+    "country": "Norway",
+    "isoCode": "NO",
+    "features": {
+      "temperature": true,
+      "precipitation": true,
+      "airQuality": true,
+      "capital": true,
+      "coordinates": true,
+      "population": true,
+      "area": true,
+      "targetCurrencies": [
+        "EUR",
+        "USD",
+        "SEK"
+      ]
+    },
+    "lastChange": "20260415 19:57"
+  },
+  {
+    "id": "1776278506925982200",
+    "country": "",
+    "isoCode": "UK",
+    "features": {
+      "temperature": true,
+      "precipitation": true,
+      "airQuality": true,
+      "capital": true,
+      "coordinates": true,
+      "population": true,
+      "area": true,
+      "targetCurrencies": [
+        "EUR",
+        "USD",
+        "SEK"
+      ]
+    },
+    "lastChange": "20260415 20:41"
+  },
+}
+```
+
+## POST
+Creates new registration with info from body. Features can get turned on and off by switching the bool.
+### Request
+```JSON
+Method: POST
+Path:   /envdash/v1/registration
+Body:
+{
+"country": "Norway",
+"isoCode": "NO",
+"features": {
+"temperature": true,
+"precipitation": true,
+"airQuality": true,
+"capital": true,
+"coordinates": true,
+"population": true,
+"area": true,
+"targetCurrencies": [
+"EUR",
+"USD",
+"SEK"
+]
+}
+}
+```
+
+### Enpoint
 
 
-## License 
-This project is for educational purposes as part of the **PROG2005 Cloud Technologies course**.
+
+Endpoint looks like this:
+http://10.212.168.156:8080/countryinfo/v1/registration
+
+
+### Response
+```JSON
+{
+  "id": "1776280001234567890",
+  "country": "Norway",
+  "isoCode": "NO",
+  "features": {
+    "temperature": true,
+    "precipitation": true,
+    "airQuality": true,
+    "capital": true,
+    "coordinates": true,
+    "population": true,
+    "area": true,
+    "targetCurrencies": [
+      "EUR",
+      "USD",
+      "SEK"
+    ]
+  },
+  "lastChange": "20260417 14:22"
+}
+```
+
+# PATCH
+Change a registration by providing the attruibutes and what you want them changed too in body.
+### Request
+```json
+Method: PATCH
+Path:   /envdash/v1/registration?id={id here}
+Body:
+{
+"country": "Sweden",
+"features": {
+"temperature": false
+]
+}
+```
+
+### Endpoint
+
+Endpoint looks like this:
+http://10.212.168.156:8080/countryinfo/v1/registration?id=1776275864987923600
+
+### Response
+
+```json
+{
+  "id": "1776275864987923600",
+  "country": "Norway",
+  "isoCode": "NO",
+  "features": {
+    "temperature": true,
+    "precipitation": false,
+    "airQuality": true,
+    "capital": true,
+    "coordinates": true,
+    "population": true,
+    "area": true,
+    "targetCurrencies": [
+      "EUR",
+      "USD"
+    ]
+  },
+  "lastChange": "20260417 14:45"
+}
+```
+## DELETE
+Deletes a specific registration
+
+### Request
+```JSON
+Method: DELETE
+Path:   /envdash/v1/registration?id={id here}
+```
+### Endpoint
+Endpoint looks like this:
+http://10.212.168.156:8080/countryinfo/v1/registration?id=1776275864987923600
 
 
 
-## Use of AI
-For this program I used AI to help get a better understanding of the given assignement, planning for my approuch and for debugging.
 
 
 
+
+# Dashboard endpoint
+Gets information requested from extrenal APIs or the cache and returns it.
+
+### Request
+```JSON
+Method: GET
+Path:   /envdash/v1/dashboard?id={id here}
+```
+
+### Enpoint
+Enpoint looks like this:  
+http://10.212.168.156:8080/emvdash/v1/dashboard?id=02357027562905
+
+### Response
+```JSON
+{{
+  "country": "England",
+  "isoCode": "GB",
+  "features": {
+    "temperature": 5.757142857142857,
+    "precipitation": 0.7999999999999999,
+    "airQuality": {
+      "pm25": -1,
+      "pm10": -1,
+      "level": "unknown"
+    },
+    "capital": "London",
+    "coordinates": {
+      "latitude": 54,
+      "longitude": -2
+    },
+    "population": 67215293,
+    "area": 242900,
+    "targetCurrencies": {
+      "EUR": 1.149942,
+      "SEK": 12.445741,
+      "USD": 1.356709
+    }
+  },
+  "lastRetrieval": "20260417 02:05"
+}
+
+}
+
+```
+---
+
+# Notification endpoint
+Description
+
+### Request
+```JSON
+```
+
+### Enpoint
+Enpoint looks like this:  
+http://10.212.168.156:8080/countryinfo/v1/status/
+
+A call with all APIs up will look like this
+```JSON
+```
+---
+
+## Contributions
++ Registration: Ch. Dammen
++ Dashboards: Ch, Henriksen
++ Notifications: Isak
++ Authentication: Isak
++ StatusHandler: Ch. Dammen, Isak
++ Database/Firebase: Ch. Dammen, Ch. Henriksen
++ Cache: Ch. Dammen
++ api fetching: Ch. Henriksen
++ Internal: Ch. Dammen
++ Webhook: Isak
++ Testing: Ch. Henriksen, Isak
++ README: Ch. Dammen, Isak
++ Errors:
+
+## Enviorment Variables

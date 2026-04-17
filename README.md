@@ -402,30 +402,94 @@ http://10.212.168.156:8080/emvdash/v1/dashboard?id=02357027562905
 ---
 
 # Notification endpoint
-Webhook registrations are stored in Firestore and are triggered by configuration lifecycle events and threshold alerts.
+The notification endpoint is used to register, retrieve, list, and delete webhook notifications.
 
-### Request body — lifecycle events (REGISTER, CHANGE, DELETE, INVOKE):
+## GET - all
+### Request
 ```JSON
-  Method: POST
+Method: GET
+Path:   /envdash/v1/notifications/
+```
+
+### Endpoint
+Endpoint looks like this:  
+[http://10.212.168.156:8080/envdash/v1/notifications/](http://10.212.168.156:8080/envdash/v1/notifications/)
+
+### Response
+```JSON
+[
+  {
+    "id": "8bfbc3aa03df7c29",
+    "url": "https://webhook.site/unique-id",
+    "country": "DK",
+    "event": "REGISTER"
+  }
+]
+```
+
+## GET - specific
+### Request
+```JSON
+Method: GET
+Path:   /envdash/v1/notifications/{id}
+```
+
+### Endpoint
+Endpoint looks like this:  
+[http://10.212.168.156:8080/envdash/v1/notifications/8bfbc3aa03df7c29](http://10.212.168.156:8080/envdash/v1/notifications/8bfbc3aa03df7c29)
+
+### Response
+```JSON
 {
-   "url":     "https://webhook.site/your-unique-id",
-   "country": "NO",
-   "event":   "INVOKE"
+  "id": "8bfbc3aa03df7c29",
+  "url": "https://webhook.site/unique-id",
+  "country": "DK",
+  "event": "REGISTER"
 }
 ```
-### Request body — THRESHOLD event (extended fields required):
+
+## POST
+Creates a new notification registration.
+
+### Request
 ```JSON
-  Method: POST
+Method: POST
+Path:   /envdash/v1/notifications/
+Body:
 {
-"url":     "https://webhook.site/your-unique-id",
-"country": "NO",
-"event":   "THRESHOLD",
-"threshold": {
-"field":    "pm25",
-"operator": ">",
-"value":    35.0
+  "url": "https://webhook.site/unique-id",
+  "country": "DK",
+  "event": "REGISTER"
 }
+```
+
+### Endpoint
+Endpoint looks like this:  
+[http://10.212.168.156:8080/envdash/v1/notifications/](http://10.212.168.156:8080/envdash/v1/notifications/)
+
+### Response
+```JSON
+{
+  "id": "some-notification-id"
 }
+```
+
+## DELETE
+Deletes a specific notification.
+
+### Request
+```JSON
+Method: DELETE
+Path:   /envdash/v1/notifications/{id}
+```
+
+### Endpoint
+Endpoint looks like this:  
+[http://10.212.168.156:8080/envdash/v1/notifications/8bfbc3aa03df7c29](http://10.212.168.156:8080/envdash/v1/notifications/8bfbc3aa03df7c29)
+
+### Response
+A successful delete returns `204 No Content`.
+
 
 ```
 

@@ -9,7 +9,8 @@ Date: 26.02.2026
 This service provides information about countries. It is implemented in Go and communicates with external APIs to fetch country and currency data.
 
 ## Features
-+ Registration of custom country dashboards with information
++ Registration of custom country information dashboard settings
++ Display dashboard information
     + Country info 
     + Weather data
     + Air quality
@@ -31,6 +32,10 @@ Any invalid route gives a 404 and a message to use the above endpoints.
 ---
 
 ## Deployment
+
+---
+
+## Authentication
 
 ---
 
@@ -64,8 +69,8 @@ Method: GET
 Path:   /envdash/v1/status/
 ```
 
-### Enpoint
-Enpoint looks like this:  
+### Endpoint
+Endpoint looks like this:  
 http://10.212.168.156:8080/countryinfo/v1/status/
 
 A call with all APIs up will look like this 
@@ -93,8 +98,8 @@ Method: GET
 Path:   /envdash/v1/registration?id={id here}
 ```
 
-### Enpoint
-Enpoint looks like this:  
+### Endpoint
+Endpoint looks like this:  
 http://10.212.168.156:8080/countryinfo/v1/registration?id=12386834275623409
 
 ### Response
@@ -128,8 +133,8 @@ Method: GET
 Path:   /envdash/v1/registration
 ```
 
-### Enpoint
-Enpoint looks like this:  
+### Endpoint
+Endpoint looks like this:  
 http://10.212.168.156:8080/countryinfo/v1/registration
 
 ### Response
@@ -206,7 +211,7 @@ Body:
 }
 ```
 
-### Enpoint
+### Endpoint
 
 
 
@@ -308,8 +313,8 @@ Method: GET
 Path:   /envdash/v1/dashboard?id={id here}
 ```
 
-### Enpoint
-Enpoint looks like this:  
+### Endpoint
+Endpoint looks like this:  
 http://10.212.168.156:8080/emvdash/v1/dashboard?id=02357027562905
 
 ### Response
@@ -319,11 +324,11 @@ http://10.212.168.156:8080/emvdash/v1/dashboard?id=02357027562905
   "isoCode": "GB",
   "features": {
     "temperature": 5.757142857142857,
-    "precipitation": 0.7999999999999999,
+    "precipitation": 0.7999999999999999,        
     "airQuality": {
-      "pm25": -1,
-      "pm10": -1,
-      "level": "unknown"
+      "pm25": 8,
+      "pm10": 0,
+      "level": "Good"
     },
     "capital": "London",
     "coordinates": {
@@ -347,24 +352,37 @@ http://10.212.168.156:8080/emvdash/v1/dashboard?id=02357027562905
 ---
 
 # Notification endpoint
-Description
+Webhook registrations are stored in Firestore and are triggered by configuration lifecycle events and threshold alerts.
 
-### Request
+### Request body — lifecycle events (REGISTER, CHANGE, DELETE, INVOKE):
 ```JSON
+  Method: POST
+{
+   "url":     "https://webhook.site/your-unique-id",
+   "country": "NO",
+   "event":   "INVOKE"
+}
 ```
-
-### Enpoint
-Enpoint looks like this:  
-http://10.212.168.156:8080/countryinfo/v1/status/
-
-A call with all APIs up will look like this
+### Request body — THRESHOLD event (extended fields required):
 ```JSON
+  Method: POST
+{
+"url":     "https://webhook.site/your-unique-id",
+"country": "NO",
+"event":   "THRESHOLD",
+"threshold": {
+"field":    "pm25",
+"operator": ">",
+"value":    35.0
+}
+}
+
 ```
 ---
 
 ## Contributions
 + Registration: Ch. Dammen
-+ Dashboards: Ch, Henriksen
++ Dashboards: Ch. Henriksen
 + Notifications: Isak
 + Authentication: Isak
 + StatusHandler: Ch. Dammen, Isak
@@ -377,4 +395,4 @@ A call with all APIs up will look like this
 + README: Ch. Dammen, Isak
 + Errors:
 
-## Enviorment Variables
+

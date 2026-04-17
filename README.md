@@ -33,6 +33,10 @@ Any invalid route gives a 404 and a message to use the above endpoints.
 ---
 
 ## Deployment
+Docker container is deployed with
+```
+sudo docker compose up -d --build
+```
 
 ---
 

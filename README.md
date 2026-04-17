@@ -22,10 +22,11 @@ This is a REST web service built in Go that provides configurable environment an
 ---
 
 ## Endpoints
-- const STATUS_PATH = "/envdash/v1/status/"
-- const DASHBOARDS_PATH = "/envdash/v1/dashboards/"
-- const REGISTRATION_PATH = "/envdash/v1/registrations/"
-- const NOTIFICATIONS_PATH = "/envdash/v1/notifications/"
+- "/envdash/v1/status/"
+- "/envdash/v1/dashboards/"
+- "/envdash/v1/registrations/"
+- "/envdash/v1/notifications/"
+- "/envdash/v1/auth/"
 
 Any invalid route gives a 404 and a message to use the above endpoints.
 
@@ -438,7 +439,7 @@ In the assignment it was statet for OpenAQ v3 to query for monitoring stations w
 
 ### AI Assistance
 
-We have used AI for code generation at places we struggled to make the syntax and logic ourselves. This was done for all tests and for certain parts of handler functions. Apart from that it was used for helping setting up API fetches and to wrap correct structs such as airquality mapping sensorID. Also to debug airquality which is how we found the mapping error. It was also used in dashboardhandler to help map out if statements structuring to handle all cases to avoid slip up. For the notifications endpoint, AI was used to better understand the logic by giving instructions on where the different parts of the functionality needed to go for the endpoint to work. In general it was used for error handling too. AI code generation was used in general throughout all the code for help with syntax.
+We have used AI for code generation at places we struggled to make the syntax and logic ourselves. This was done for all tests and for certain parts of handler functions. Apart from that it was used for helping setting up API fetches and to wrap correct structs such as airquality mapping sensorID. Also to debug airquality which is how we found the mapping error. It was also used in dashboardhandler to help map out if statements structuring to handle all cases to avoid slip up. For the notifications endpoint, AI was used to better understand the logic of webhooks and to provide instructions on where the different parts of the functionality needed to go for the endpoint to work. In general it was used for error handling too. AI code generation was used in general throughout all the code for help with syntax.
 
 For these purposes the AI was very useful as it assisted us where we fell short. It was not very useful and needed a lot of guidance for more advanced tasks such as debugging. It was also useful for production of logging code to create these chunks of text.
 

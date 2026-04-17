@@ -388,7 +388,14 @@ In the assignment it was statet for OpenAQ v3 to query for monitoring stations w
 
 
 ### AI Assistance
+
 We have used ai for code generation at places we struggled to make the syntax and logic ourselves. This was done for all tests, inserts others here. Apart from that it was used for helping setting up API fetches and to wrap correct structs such as airquality mapping sensorID. Also to debug airquality which is how we found the mapping error. It was also used in dashboardhandler to help map out if statements structuring to handle all cases to avoid slip up. In general it was used for error handling too. AI code generation was used in general throughout all the code for help with syntax.
+
+
+
+ For these purposes the AI was very useful as it assisted us where we fell short. It was not very useful and needed a lot of guidance for more advanced tasks such as debugging. It was also useful for production of logging code to create these chunks of text.
+
+
 
 ---
 

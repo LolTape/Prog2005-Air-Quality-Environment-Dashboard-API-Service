@@ -25,14 +25,19 @@ func RegistrationsHandler(w http.ResponseWriter, r *http.Request) {
 
 	case http.MethodPatch:
 		id := r.URL.Query().Get("id")
-		if id != "" {
-			internal.PatchRegistration(w, r)
+		if id == "" {
+			http.Error(w, "id is required", http.StatusBadRequest)
+			return
 		}
+		internal.PatchRegistration(w, r)
 	case http.MethodDelete:
 		id := r.URL.Query().Get("id")
-		if id != "" {
-			internal.DeleteRegistration(w, r)
+		if id == "" {
+			http.Error(w, "id is required", http.StatusBadRequest)
+			return
 		}
+		internal.DeleteRegistration(w, r)
+
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 	}

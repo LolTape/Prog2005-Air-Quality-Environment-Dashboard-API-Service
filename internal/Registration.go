@@ -34,11 +34,12 @@ func NewRegistration(w http.ResponseWriter, r *http.Request) {
 	err := json.NewDecoder(r.Body).Decode(&reg)
 	if err != nil {
 		log.Println("Invalid JSON:", err)
+		http.Error(w, "invalid JSON: "+err.Error(), http.StatusBadRequest)
 		return
 	}
 
 	if reg.Country == "" && reg.IsoCode == "" {
-		log.Println("Validation failed: missing country and isoCode")
+		http.Error(w, "missing country or isoCode", http.StatusBadRequest)
 		return
 	}
 
@@ -48,6 +49,7 @@ func NewRegistration(w http.ResponseWriter, r *http.Request) {
 
 	if err := SaveRegistration(r.Context(), reg); err != nil {
 		log.Println("Failed to save:", err)
+		http.Error(w, "failed to save registration", http.StatusInternalServerError)
 		return
 	}
 

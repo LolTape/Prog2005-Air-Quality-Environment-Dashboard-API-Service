@@ -43,6 +43,12 @@ func handleGetdashboardRequest(w http.ResponseWriter, r *http.Request) {
 
 	id = strings.ToLower(id)
 
+	if id == "" {
+		log.Println("Empty ID in dashboard request")
+		http.Error(w, DashBoardsUse, http.StatusBadRequest)
+		return
+	}
+
 	// Gets registration from Firebase
 	reg, err := internal.GetRegistration(r.Context(), id)
 	if err != nil {

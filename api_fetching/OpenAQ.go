@@ -17,6 +17,7 @@ var OpenAQHTTPClient = &http.Client{Timeout: 10 * time.Second}
 
 // FetchAirQuality retrieves PM2,5 and PM10 from nearest stations within 25km.
 func FetchAirQuality(lat, lng float64) (*structs.AirQualityData, error) {
+	// Find stations within 25km
 	locationURL := fmt.Sprintf("https://api.openaq.org/v3/locations?coordinates=%f,%f&radius=%d&limit=%d", lat, lng, openAQ_Radius_Meters, openAQ_location_limit)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -182,6 +183,7 @@ func FetchAirQuality(lat, lng float64) (*structs.AirQualityData, error) {
 		Level: level,
 	}
 
+	// Stores in cache (ignore error or log it)
 	if err := cache.SetCache(ctx, key, result, 10*time.Minute); err != nil {
 		log.Println("Failed to cache data:", err)
 	}

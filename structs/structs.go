@@ -18,15 +18,15 @@ type FirebaseClient struct {
 
 // StatusResponse Represents uptime of service and status of APIs
 type StatusResponse struct {
-	RestCountriesAPI int `json:"countries_api"`
-	MeteoAPI         int `json:"meteo_api"`
-	OpenaqAPI        int `json:"openaq_api"`
-	NominatimAPI     int `json:"nominatim_api"`
-	CurrenciesAPI    int `json:"currency_api"`
-	//NotificationDB   int    `json:"notification_db"`
-	//WebHooks int    `json:"webhooks"`
-	Version string `json:"version"`
-	Uptime  uint   `json:"uptime"`
+	RestCountriesAPI int    `json:"countries_api"`
+	MeteoAPI         int    `json:"meteo_api"`
+	OpenaqAPI        int    `json:"openaq_api"`
+	NominatimAPI     int    `json:"nominatim_api"`
+	CurrenciesAPI    int    `json:"currency_api"`
+	NotificationDB   int    `json:"notification_db"`
+	WebHooks         int    `json:"webhooks"`
+	Version          string `json:"version"`
+	Uptime           uint   `json:"uptime"`
 }
 
 // Features Registrations represents all the registrations in the firebase database
@@ -71,4 +71,19 @@ type CacheEntry struct {
 	Data      interface{} `firestore:"data" json:"data"`
 	CreatedAt time.Time   `firestore:"createdAt" json:"createdAt"`
 	ExpiresAt time.Time   `firestore:"expiresAt" json:"expiresAt"`
+}
+
+// ApiKeyRequest represents the request body for POST /auth/
+type ApiKeyRequest struct {
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+// ApiKey represents a registered API key stored in Firestore
+type ApiKey struct {
+	Key       string `json:"key" firestore:"key"`
+	Name      string `json:"name" firestore:"name"`
+	Email     string `json:"email" firestore:"email"`
+	CreatedAt string `json:"createdAt" firestore:"createdAt"`
+	Revoked   bool   `json:"revoked" firestore:"revoked"`
 }

@@ -22,7 +22,6 @@ func RegistrationsHandler(w http.ResponseWriter, r *http.Request) {
 		} else {
 			GetAllRegistrationsHTTP(w, r)
 		}
-
 	case http.MethodPatch:
 		id := r.URL.Query().Get("id")
 		if id == "" {
@@ -37,7 +36,6 @@ func RegistrationsHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		internal.DeleteRegistration(w, r)
-
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 	}

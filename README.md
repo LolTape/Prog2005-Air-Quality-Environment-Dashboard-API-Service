@@ -387,7 +387,8 @@ We did not use htt.statuserrors in buildDashboard function as this would write o
 In the assignment it was statet for OpenAQ v3 to query for monitoring stations within 50 km. This however goes against documention of the api which explains of a limited 25km radius search. That is why we used the documentaion instead and set the const for radius search to 25km.
 
 
-
+### AI Assistance
+We have used ai for code generation at places we struggled to make the syntax and logic ourselves. This was done for all tests, inserts others here. Apart from that it was used for helping setting up API fetches and to wrap correct structs such as airquality mapping sensorID. Also to debug airquality which is how we found the mapping error. It was also used in dashboardhandler to help map out if statements structuring to handle all cases to avoid slip up. In general it was used for error handling too. AI code generation was used in general throughout all the code for help with syntax.
 
 ---
 

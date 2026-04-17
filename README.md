@@ -39,18 +39,51 @@ Any invalid route gives a 404 and a message to use the above endpoints.
 API usage:
 To use the notifications, dashboards, and registrations endpoints, you must first obtain an API key from the authentication endpoint, since these endpoints are protected. The /envdash/v1/status/ endpoint is public and does not require a key.
 
-Get an API key
-bash
+The following HTTP methods can be performed for example in Postman:
+
+- `POST` – Register a new client and receive an API key.
+- `DELETE` – Revoke an existing API key.
+
+### Register and obtain a key
+**POST** `/envdash/v1/auth/`
+
+Request body:
+```json
+{
+  "name":  "my-client-app",
+  "email": "user@example.com"
+}
+```
+
+Response `201 Created`:
+```json
+{
+  "key":       "sk-envdash-a3f9c2b1e847d056",
+  "createdAt": "20250301 09:15"
+}
+```
+
+### Delete a key
+**DELETE** `/envdash/v1/auth/{key}`
+
+Response: `204 No Content`
+
+
+###For git bash commandline:
+
+```bash
 curl -X POST http://localhost:8080/envdash/v1/auth/ \
   -H "Content-Type: application/json" \
   -d '{"name": "test-client", "email": "test@test.com"}'
- 
+```
+
 Expected response:
-json
+```json
 {
   "key": "sk-envdash-xxxxxxxxxxxx",
   "createdAt": "20260416 20:18"
 }
+```
 Use this key in the X-API-Key header for all protected endpoints.
 
 ---
@@ -427,5 +460,6 @@ For these purposes the AI was very useful as it assisted us where we fell short.
 + Testing: Ch. Henriksen, Isak
 + README: Ch. Dammen, Isak, Ch. Henriksen
 + Errors: Ch.D Dammen, Ch. Henriksen, Isak
++ Build/Deploy: Ch. Dammen
 
 

@@ -3,3 +3,4 @@ database/adminsdk.json
 .env
 /.idea/
 firebasekey.json
+firebasekey-testing.json
